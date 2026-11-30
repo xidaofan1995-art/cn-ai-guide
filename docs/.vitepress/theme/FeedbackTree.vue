@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, nextTick, ref } from 'vue'
+import { computed, onMounted, onUnmounted, nextTick, ref } from 'vue'
 import { withBase } from 'vitepress'
+import { challenge, visitorVerified } from './visitor-security'
 import messageData from './feedback-discussions.json'
 
 interface Reply {
@@ -62,30 +63,76 @@ async function openMessage(number: number) {
   await nextTick()
   document.getElementById('feedback-message-' + number)?.scrollIntoView({block:'start', behavior:'smooth'})
 }
+const native = ref(false)
 async function loadMessages() {
   feedStatus.value = 'loading'
+  const merged: Message[] = []
+  let nativeOK = false, legacyOK = false
+  if (native.value) {
+    try {
+      let cursor: number | null = null
+      do {
+        const res = await fetch('/api/guestbook' + (cursor ? '?before=' + cursor : ''), {cache:'no-store',signal:AbortSignal.timeout(8000)})
+        if (!res.ok) throw Error('feed')
+        const data = await res.json()
+        if (!validMessages(data.entries)) throw Error('feed')
+        merged.push(...data.entries)
+        cursor = Number.isInteger(data.next) && data.next > 0 ? data.next : null
+      } while (cursor)
+      nativeOK = true
+    } catch { /* retain available historical messages */ }
+  }
   const sources = [...new Set([publicFeed, 'https://xidaofan1995-art.github.io/cn-ai-guide/feedback-discussions.json', withBase('/feedback-discussions.json')].filter(Boolean))]
   for (const source of sources) {
     try {
-      const response = await fetch(source, { signal: AbortSignal.timeout(5000), cache: 'no-cache' })
+      const response = await fetch(source, {signal:AbortSignal.timeout(3500),cache:'no-cache'})
       if (!response.ok) continue
       const entries: unknown = await response.json()
       if (!validMessages(entries)) continue
-      // A bundled empty placeholder on the Cloudflare build is not proof of no messages.
-      if (source === withBase('/feedback-discussions.json') && !entries.length && location.hostname !== 'xidaofan1995-art.github.io') continue
-      messages.value = entries
-      page.value = Math.min(page.value, totalPages.value)
-      feedStatus.value = 'ready'
-      return
-    } catch { /* Try the next public source. */ }
+      if (source === withBase('/feedback-discussions.json') && !entries.length && native.value) continue
+      merged.push(...entries)
+      legacyOK = true
+      break
+    } catch { /* fallback */ }
   }
-  feedStatus.value = messages.value.length ? 'stale' : 'error'
+  if (!legacyOK) merged.push(...messages.value.filter(m=>m.number>0))
+  if (!nativeOK && native.value) merged.push(...messages.value.filter(m=>m.number<0))
+  messages.value = [...new Map(merged.map(m=>[m.number,m])).values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
+  page.value = Math.min(page.value,totalPages.value)
+  feedStatus.value = native.value ? (nativeOK && legacyOK ? 'ready' : nativeOK || messages.value.length ? 'stale' : 'error') : (legacyOK ? 'ready' : messages.value.length ? 'stale' : 'error')
 }
-onMounted(loadMessages)
+onMounted(()=>{native.value=location.hostname==='simonai.pages.dev';loadMessages()})
 const discussions = 'https://github.com/xidaofan1995-art/cn-ai-guide/discussions'
-const composeUrl = discussions + '/new?category=ideas'
-function writeMessage() {
-  window.location.assign(composeUrl)
+const composeDialog=ref<HTMLDialogElement>()
+const nickname=ref('')
+const body=ref('')
+const status=ref('')
+const busy=ref(false)
+const verifyBox=ref<HTMLDivElement>()
+const verifyNeeded=ref(false)
+let stopVerify:(()=>void)|undefined
+function closeCompose(){stopVerify?.();verifyNeeded.value=false}
+onUnmounted(closeCompose)
+function writeMessage(){
+  if(!native.value){window.location.assign('https://simonai.pages.dev/feedback/');return}
+  status.value=''
+  composeDialog.value?.showModal()
+}
+async function submitMessage(){
+  if(busy.value||body.value.trim().length<2)return
+  busy.value=true;status.value=''
+  try{
+    if(!await visitorVerified()){
+      stopVerify?.();verifyNeeded.value=true;await nextTick()
+      if(verifyBox.value)stopVerify=await challenge(verifyBox.value,()=>{verifyNeeded.value=false;status.value='验证完成，请提交留言。'},s=>{status.value=s})
+      return
+    }
+    const response=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:nickname.value,body:body.value,consent:true}),signal:AbortSignal.timeout(20000)})
+    const data=await response.json()
+    if(!response.ok)throw Error(data.error||'提交失败')
+    status.value='已提交，网名：'+data.nickname+'。审核后公开展示。'
+    nickname.value='';body.value=''
+  }catch(e){status.value=String((e as Error).message)}finally{busy.value=false}
 }
 function displayName(entry: { author: string; owner?: boolean }) {
   return entry.owner ? '桔子哥' : entry.author
@@ -139,9 +186,9 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
     </div>
 
     <div class="guide-feedback-actions">
-      <a class="guide-feedback-write" :href="composeUrl">挂一条留言</a>
+      <button class="guide-feedback-write" type="button" @click="writeMessage">挂一条留言</button>
     </div>
-    <p class="guide-feedback-access">留言与回复公开，浏览无需登录；发布将跳转 GitHub，网名为 GitHub 用户名。请勿填写个人隐私或公司机密。</p>
+    <p class="guide-feedback-access">无需注册，留言审核后公开。请勿填写个人隐私或公司机密。</p>
 
     <section class="feedback-list" aria-labelledby="feedback-list-title">
       <div class="feedback-list-heading">
@@ -149,17 +196,17 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
         <span>最新发布</span>
       </div>
       <p v-if="feedStatus === 'loading'" role="status" class="feedback-list-state">正在加载留言…</p>
-      <p v-if="feedStatus === 'stale'" role="status" class="feedback-list-state">暂时无法更新，以下为最近一次同步的留言。</p>
+      <p v-if="feedStatus === 'stale'" role="status" class="feedback-list-state">部分历史留言暂未同步，已显示可用留言。</p>
       <div v-if="feedStatus === 'error'" class="feedback-list-state" role="status">留言暂时无法加载。<button type="button" @click="loadMessages">重试</button></div>
-      <p v-if="feedStatus === 'ready' && !messages.length" class="feedback-list-state">还没有公开留言，欢迎留下第一条。</p>
+      <p v-if="(feedStatus === 'ready' || feedStatus === 'stale') && !messages.length" class="feedback-list-state">还没有公开留言，欢迎留下第一条。</p>
       <article v-for="message in shownMessages" :id="'feedback-message-' + message.number" :key="message.number" class="feedback-entry" :class="{ 'feedback-selected': selected === message.number }">
         <div class="feedback-entry-meta"><span class="feedback-avatar" aria-hidden="true">{{ displayName(message).slice(0,1).toUpperCase() }}</span><strong>{{ displayName(message) }}</strong><span v-if="message.owner" class="feedback-owner">站长</span><time :datetime="message.createdAt">{{ dateLabel(message.createdAt) }}</time></div>
-        <h3>{{ message.title }}</h3>
+        <h3 v-if="message.title">{{ message.title }}</h3>
         <p class="feedback-entry-body">{{ message.body }}</p>
         <div class="feedback-entry-actions">
           <button v-if="replyCount(message)" type="button" :aria-expanded="expanded.includes(message.number)" @click="toggleReplies(message.number)">{{ expanded.includes(message.number) ? '收起回复' : '查看回复' }}（{{ replyCount(message) }}）</button>
           <span v-else>暂无回复</span>
-          <a :href="discussions + '/' + message.number" target="_blank" rel="noopener noreferrer">参与讨论 ↗</a>
+          <a v-if="message.number > 0" :href="discussions + '/' + message.number" target="_blank" rel="noopener noreferrer">历史原帖 ↗</a>
         </div>
         <div v-if="expanded.includes(message.number) && message.replies.length" class="feedback-replies">
           <div v-for="(reply, i) in message.replies" :key="i" class="feedback-reply">
@@ -181,6 +228,19 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
         <button type="button" :disabled="page === totalPages" @click="goPage(page + 1)">下一页</button>
       </nav>
     </section>
+    <dialog ref="composeDialog" class="native-compose" aria-labelledby="native-compose-title" @close="closeCompose">
+      <form method="dialog"><button class="native-close" aria-label="关闭">×</button></form>
+      <h2 id="native-compose-title">挂一条留言</h2>
+      <form class="native-fields" @submit.prevent="submitMessage">
+        <input v-model="nickname" maxlength="20" placeholder="网名（选填，留空随机生成）" aria-label="网名">
+        <textarea v-model="body" maxlength="500" rows="4" placeholder="写下你的问题或建议…" aria-label="留言内容" required></textarea>
+        <p class="native-count">{{ body.length }}/500</p>
+        <div v-if="verifyNeeded" ref="verifyBox"></div>
+        <button class="native-submit" type="submit" :disabled="busy || body.trim().length < 2">{{ busy ? '提交中…' : '提交留言' }}</button>
+        <p class="guide-feedback-access">提交即同意审核通过后公开网名和留言；请勿填写隐私信息。</p>
+        <p v-if="status" role="status" class="native-status">{{ status }}</p>
+      </form>
+    </dialog>
 
   </section>
 </template>
@@ -369,4 +429,12 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
 .feedback-pagination button[aria-current="page"]{background:var(--garden-orange);border-color:var(--garden-orange);font-weight:600}
 .feedback-pagination button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){.feedback-list{margin-top:20px}.vp-doc .feedback-list-heading h2{font-size:20px}}
+
+.native-compose{position:fixed;inset:0;width:min(calc(100% - 32px),420px);max-height:85dvh;overflow:auto;margin:auto;padding:20px;border:1px solid var(--vp-c-divider);border-radius:16px;background:var(--vp-c-bg);color:var(--vp-c-text-1);text-align:left}
+.native-compose::backdrop{background:#243d2b66}.native-close{position:absolute;top:10px;right:12px;width:40px;height:40px;font-size:26px}
+.vp-doc .native-compose h2{font-size:22px;margin:0 40px 16px 0;border:0;padding:0}
+.native-fields{display:grid;gap:10px}.native-fields input,.native-fields textarea{width:100%;border:1px solid var(--vp-c-divider);border-radius:8px;padding:10px;background:var(--vp-c-bg);font-size:16px;line-height:1.5}
+.vp-doc .native-count{margin:0;text-align:right;font-size:12px;color:var(--vp-c-text-2)}
+.native-submit{min-height:44px;background:var(--garden-orange);border-radius:8px;font-weight:650}.native-submit:disabled{opacity:.5;cursor:not-allowed}
+.vp-doc .native-status{font-size:14px;margin:0;color:var(--vp-c-text-1)}
 </style>
