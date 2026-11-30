@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, withBase } from 'vitepress'
 import mascot from './explorer-mascot'
+import {challenge,visitorVerified,archiveKey,deleteArchive} from './visitor-security'
 
 const route = useRoute()
 const ready = ref(false)
@@ -15,6 +16,21 @@ const aiAvailable = ref(false)
 const aiOwner = ref(false)
 const aiChecking = ref(false)
 const aiBusy = ref(false)
+const consent = ref(false)
+const verifyBox = ref<HTMLDivElement>()
+const verifyNeeded = ref(false)
+const verifyStatus = ref('')
+let stopVerify: (()=>void)|undefined
+async function startVerify(){
+  stopVerify?.(); verifyNeeded.value=true;verifyStatus.value='正在加载人机验证…'
+  await nextTick()
+  try{if(verifyBox.value)stopVerify=await challenge(verifyBox.value,()=>{verifyNeeded.value=false;verifyStatus.value='验证完成，请发送问题。'},s=>{verifyStatus.value=s})}
+  catch(e){verifyStatus.value=String((e as Error).message)}
+}
+async function removeSaved(){
+  if(aiBusy.value)return
+  try{const ok=await deleteArchive();consent.value=false;verifyStatus.value=ok?'已删除本浏览器保存的聊天及私密留言。':'当前浏览器没有保存凭证。'}catch{verifyStatus.value='删除未完成，请重试。'}
+}
 type Source = {title:string;url:string}
 type Turn = {id:number;question:string;answer:string;mode:'pending'|'ai'|'local'|'error';sources:Source[]}
 const turns = ref<Turn[]>([])
@@ -47,6 +63,9 @@ async function checkAI() {
 async function askAI() {
   const question=query.value.trim()
   if(aiBusy.value||aiChecking.value||question.length<2)return
+  const isGreeting=/^(你好|您好|哈喽|嗨|hello|hi)[！!。.\s]*$/i.test(question)
+  if(aiAvailable.value&&!isGreeting&&!await visitorVerified()){await startVerify();return}
+  if(aiBusy.value)return
   const history=turns.value.filter(t=>t.mode==='ai').slice(-3).map(t=>({question:t.question,answer:t.answer.slice(0,900)}))
   const localSources=results.value.map(t=>({title:t.title,url:t.path}))
   const id=++serial,version=++aiVersion
@@ -66,10 +85,10 @@ async function askAI() {
   const controller=new AbortController();aiController=controller
   const timeout=setTimeout(()=>controller.abort(),105000)
   try{
-    const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history}),signal:controller.signal})
+    const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history,...(consent.value&&archiveKey()?{archiveKey:archiveKey()}: {})}),signal:controller.signal})
     const data=await response.json()
     if(version!==aiVersion)return
-    if(!response.ok){set(data.error||'AI 问答暂不可用','error',localSources);return}
+    if(!response.ok){set(data.error||'AI 问答暂不可用','error',localSources);if(data.challenge){query.value=question;await startVerify()}return}
     const sources:Source[]=Array.isArray(data.sources)?data.sources.filter((x:any)=>typeof x.title==='string'&&typeof x.url==='string'&&/^\/(?:topics|tools|basics|scenarios)\//.test(x.url)):[]
     set(typeof data.answer==='string'?data.answer:'暂未得到回答',data.mode==='ai'?'ai':'local',sources)
   }catch{if(version===aiVersion)set('问答暂未完成，请稍后重试。','error',localSources)}
@@ -223,7 +242,7 @@ function save() {
   try { localStorage.setItem('garden-explorer-v1', JSON.stringify({ hidden: hidden.value, still: still.value })) } catch {}
 }
 function close(focus = false) {
-  closeDetail(); open.value = false
+  stopVerify?.();verifyNeeded.value=false;closeDetail(); open.value = false
   if (focus) nextTick(() => trigger.value?.focus())
 }
 function toggle() {
@@ -268,7 +287,7 @@ onMounted(() => {
   else window.addEventListener('load', initialize, { once: true })
 })
 onUnmounted(() => {
-  stopMotion(); clearTimeout(loadTimer); clearTimeout(scrollTimer); clearAI()
+  stopVerify?.();stopMotion(); clearTimeout(loadTimer); clearTimeout(scrollTimer); clearAI()
   motion?.removeEventListener('change', schedule)
   document.removeEventListener('visibilitychange', schedule)
   document.removeEventListener('keydown', keydown)
@@ -324,6 +343,9 @@ watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(s
               <input id="explorer-query" ref="input" v-model="query" type="text" maxlength="300" aria-label="你的问题" placeholder="输入你的问题…" @keydown.enter="submitOnEnter" />
               <button type="button" class="ask-button" :disabled="aiBusy || aiChecking || query.trim().length < 2" @click="askAI">{{ aiBusy ? '分析中' : '发送' }}</button>
             </div>
+            <div v-if="verifyNeeded" class="verify-box"><div ref="verifyBox"></div><button type="button" @click="startVerify">重新验证</button></div>
+            <small v-if="verifyStatus" class="notice" role="status">{{ verifyStatus }}</small>
+            <label v-if="aiAvailable" class="consent-line"><input type="checkbox" v-model="consent" :disabled="aiBusy" /> 同意保存脱敏问答，帮助改进网站（可选）</label>
             <small class="notice privacy-note">{{ aiAvailable ? '问题及近期对话由 MiniMax 等模型处理，勿输入敏感信息。' : '本地检索，不上传关键词。' }}</small>
           </div>
           <footer class="panel-footer">
@@ -333,7 +355,9 @@ watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(s
               <div class="settings-body">
                 <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
                 <button type="button" @click="hide">隐藏助手</button>
-                <small class="notice">AI 问答主动提交后由 MiniMax 或已启用的备用模型处理，不实时联网。每个网络地址每日25次、间隔20秒。对话仅保留在当前页面会话，最近3轮摘要随追问发送；刷新后清空。请勿输入隐私、密钥或企业机密。</small>
+                <button type="button" :disabled="aiBusy" @click="removeSaved">删除本浏览器已保存数据</button>
+                <a :href="withBase('/about/#隐私与内容使用')" @click="close()">隐私与内容使用</a>
+                <small class="notice">AI 问答主动提交后由 MiniMax 或已启用的备用模型处理，不实时联网。每个网络地址每日25次、间隔20秒。未勾选保存时，聊天仅留当前页面会话；最近3轮摘要随追问发送。勾选后本轮脱敏问答在站长私有库保留30天。请勿输入隐私、密钥或企业机密。</small>
               </div>
             </details>
           </footer>
@@ -427,4 +451,5 @@ watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(s
 .reader-content h3{font-size:17px;line-height:1.5;margin:0 0 14px}
 .reader-content p{white-space:pre-wrap;font-size:15px;line-height:1.8;margin:0}
 @media(max-width:767px){.panel{height:min(490px,calc(100dvh - 112px));max-height:calc(100dvh - 112px)}.chat-body{padding:10px;gap:12px}.reader-content{padding:14px}.reader-content p{font-size:14px}}
+.consent-line{display:flex;align-items:center;gap:5px;font-size:11px;color:#526951;margin:6px 0}.consent-line input{accent-color:#347d50}.verify-box{max-width:100%;overflow:auto;margin:5px 0}.verify-box button{font-size:11px;color:#347d50;text-decoration:underline}
 </style>
