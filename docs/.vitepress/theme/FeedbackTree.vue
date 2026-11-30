@@ -111,28 +111,48 @@ const busy=ref(false)
 const verifyBox=ref<HTMLDivElement>()
 const verifyNeeded=ref(false)
 let stopVerify:(()=>void)|undefined
-function closeCompose(){stopVerify?.();verifyNeeded.value=false}
+function closeCompose(){attempt++;stopVerify?.();verifyNeeded.value=false;busy.value=false}
 onUnmounted(closeCompose)
 function writeMessage(){
   if(!native.value){window.location.assign('https://simonai.pages.dev/feedback/');return}
-  status.value=''
+  status.value='';success.value=false
   composeDialog.value?.showModal()
 }
-async function submitMessage(){
-  if(busy.value||body.value.trim().length<2)return
-  busy.value=true;status.value=''
+const success=ref(false)
+let attempt=0
+async function sendMessage(run:number){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),12000)
   try{
-    if(!await visitorVerified()){
-      stopVerify?.();verifyNeeded.value=true;await nextTick()
-      if(verifyBox.value)stopVerify=await challenge(verifyBox.value,()=>{verifyNeeded.value=false;status.value='验证完成，请提交留言。'},s=>{status.value=s})
+    const response=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:nickname.value,body:body.value,consent:true}),signal:controller.signal})
+    const data=await response.json()
+    if(run!==attempt)return
+    if(!response.ok)throw Error(data.error||'提交失败')
+    success.value=true
+    status.value='留言提交成功！审核通过后将在留言树展示。'
+    nickname.value='';body.value=''
+  }finally{clearTimeout(timer)}
+}
+async function submitMessage(){
+  if(busy.value||body.value.trim().length<2||success.value)return
+  const run=++attempt
+  busy.value=true;status.value='正在检查人机验证…'
+  try{
+    const verified=await visitorVerified()
+    if(run!==attempt)return
+    if(!verified){
+      stopVerify?.();verifyNeeded.value=true;status.value='请完成人机验证，完成后自动提交。';await nextTick()
+      if(!verifyBox.value)throw Error('验证组件未加载，请重试')
+      stopVerify=await challenge(verifyBox.value,async()=>{
+        if(run!==attempt||!composeDialog.value?.open)return
+        verifyNeeded.value=false;busy.value=true;status.value='验证通过，正在提交…'
+        try{await sendMessage(run)}catch(e){if(run===attempt)status.value=(e as Error).name==='AbortError'?'提交超时，请检查网络后重试。':String((e as Error).message)}finally{if(run===attempt)busy.value=false}
+      },s=>{if(run===attempt){status.value=s;busy.value=false}})
       return
     }
-    const response=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:nickname.value,body:body.value,consent:true}),signal:AbortSignal.timeout(20000)})
-    const data=await response.json()
-    if(!response.ok)throw Error(data.error||'提交失败')
-    status.value='已提交，网名：'+data.nickname+'。审核后公开展示。'
-    nickname.value='';body.value=''
-  }catch(e){status.value=String((e as Error).message)}finally{busy.value=false}
+    status.value='正在提交留言…'
+    await sendMessage(run)
+  }catch(e){if(run===attempt)status.value=(e as Error).name==='AbortError'?'提交超时，请检查网络后重试。':String((e as Error).message)}finally{if(run===attempt)busy.value=false}
 }
 function displayName(entry: { author: string; owner?: boolean }) {
   return entry.owner ? '桔子哥' : entry.author
@@ -231,12 +251,13 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
     <dialog ref="composeDialog" class="native-compose" aria-labelledby="native-compose-title" @close="closeCompose">
       <form method="dialog"><button class="native-close" aria-label="关闭">×</button></form>
       <h2 id="native-compose-title">挂一条留言</h2>
-      <form class="native-fields" @submit.prevent="submitMessage">
-        <input v-model="nickname" maxlength="20" placeholder="网名（选填，留空随机生成）" aria-label="网名">
-        <textarea v-model="body" maxlength="500" rows="4" placeholder="写下你的问题或建议…" aria-label="留言内容" required></textarea>
+      <div v-if="success" class="native-fields" role="status"><p>{{ status }}</p><button class="native-submit" type="button" @click="composeDialog?.close()">完成</button></div>
+      <form v-else class="native-fields" @submit.prevent="submitMessage">
+        <input v-model="nickname" :disabled="busy || verifyNeeded" maxlength="20" placeholder="网名（选填，留空随机生成）" aria-label="网名">
+        <textarea v-model="body" :disabled="busy || verifyNeeded" maxlength="500" rows="4" placeholder="写下你的问题或建议…" aria-label="留言内容" required></textarea>
         <p class="native-count">{{ body.length }}/500</p>
-        <div v-if="verifyNeeded" ref="verifyBox"></div>
-        <button class="native-submit" type="submit" :disabled="busy || body.trim().length < 2">{{ busy ? '提交中…' : '提交留言' }}</button>
+        <div v-if="verifyNeeded"><div ref="verifyBox"></div><button type="button" @click="stopVerify?.();verifyNeeded=false;attempt++;busy=false;status='请重新提交留言。';">重新验证</button></div>
+        <button class="native-submit" type="submit" :disabled="busy || verifyNeeded || body.trim().length < 2">{{ busy ? '提交中…' : verifyNeeded ? '等待验证…' : '提交留言' }}</button>
         <p class="guide-feedback-access">提交即同意审核通过后公开网名和留言；请勿填写隐私信息。</p>
         <p v-if="status" role="status" class="native-status">{{ status }}</p>
       </form>
