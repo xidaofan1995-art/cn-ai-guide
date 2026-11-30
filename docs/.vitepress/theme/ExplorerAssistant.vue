@@ -11,6 +11,7 @@ const hidden = ref(false)
 const still = ref(false)
 const moving = ref(false)
 const scrolling = ref(false)
+const mapOverlap = ref(false)
 const query = ref('')
 const aiAvailable = ref(false)
 const aiOwner = ref(false)
@@ -232,7 +233,14 @@ function schedule() {
     endTimer = setTimeout(schedule, 650)
   }, 18000 + Math.random() * 12000)
 }
+function checkMapOverlap() {
+  const map = document.querySelector('.garden-ai-map')
+  if (!map || !window.matchMedia('(max-width: 767px)').matches) { mapOverlap.value=false; return }
+  const rect=map.getBoundingClientRect()
+  mapOverlap.value=rect.bottom>window.innerHeight-112 && rect.top<window.innerHeight && rect.right>window.innerWidth-112
+}
 function scroll() {
+  checkMapOverlap()
   lastScroll = Date.now()
   if (moving.value) schedule()
   if (open.value) return
@@ -267,6 +275,7 @@ function fullSearch() {
 function initialize() {
   loadTimer = setTimeout(() => {
     ready.value = true
+    checkMapOverlap()
     const url = new URL(window.location.href)
     if (url.searchParams.get('explorer') === '1') {
       hidden.value = false; open.value = true; void checkAI()
@@ -285,6 +294,8 @@ onMounted(() => {
   document.addEventListener('visibilitychange', schedule)
   document.addEventListener('keydown', keydown)
   window.addEventListener('scroll', scroll, { passive: true })
+  window.addEventListener('resize', checkMapOverlap, { passive: true })
+  nextTick(checkMapOverlap)
   if (document.readyState === 'complete') initialize()
   else window.addEventListener('load', initialize, { once: true })
 })
@@ -294,15 +305,16 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', schedule)
   document.removeEventListener('keydown', keydown)
   window.removeEventListener('scroll', scroll)
+  window.removeEventListener('resize', checkMapOverlap)
   window.removeEventListener('load', initialize)
 })
 watch([open, hidden, still], schedule)
-watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(scrollTimer) })
+watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(scrollTimer); nextTick(checkMapOverlap) })
 </script>
 
 <template>
   <Teleport to="body">
-    <aside v-if="ready" class="explorer" :class="{ 'is-scrolling': scrolling && !open && !hidden }" aria-label="桔子哥网站助手">
+    <aside v-if="ready" class="explorer" :class="{ 'is-scrolling': scrolling && !open && !hidden, 'map-overlap': mapOverlap && !open }" aria-label="桔子哥网站助手">
       <button v-if="hidden" class="wake" type="button" @click="wake">唤醒桔子哥</button>
       <template v-else>
         <section v-if="open" id="explorer-panel" class="panel" aria-label="桔子哥知识问答与导览" role="region">
@@ -387,6 +399,7 @@ watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(s
 .launcher{display:flex;align-items:center;flex-direction:column;gap:1px;border:0;padding:3px 6px 4px;cursor:pointer;background:transparent;touch-action:manipulation}
 .launcher{transition:opacity .18s ease}
 .explorer.is-scrolling .launcher:not(:focus-visible){opacity:.16;pointer-events:none}
+.explorer.map-overlap .launcher:not(:focus-visible),.explorer.map-overlap .wake:not(:focus-visible){visibility:hidden;pointer-events:none}
 .launcher img{width:auto;height:104px;object-fit:contain;transform-origin:50% 95%;filter:drop-shadow(0 3px 4px #3c40231f)}
 .launcher span,.wake{font-size:11px;line-height:1.4;color:#415540;background:#fffdf6;border:1px solid #dce2d3;border-radius:20px;padding:4px 9px;box-shadow:0 2px 7px #31422b12}
 .launcher:focus-visible,.explorer button:focus-visible,.explorer a:focus-visible,.explorer input:focus-visible{outline:2px solid #73946d;outline-offset:2px}
