@@ -1010,3 +1010,19 @@
 @media print {
   .VPDoc, .VPSidebar, .VPDoc .vp-doc blockquote, .VPDoc .vp-doc h1 { background: none; }
 }
+
+/* Knowledge-garden botanical accent: on every reading page, including narrow screens. */
+.VPDoc { --garden-botanical: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20110%20116%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2359875d%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%222.4%22%3E%3Cpath%20d%3D%22M52%20109Q62%2077%2051%2044T48%2010%22%2F%3E%3Cpath%20d%3D%22M56%2089Q41%2066%2021%2058M54%2074Q76%2054%2089%2039M52%2051Q32%2032%2023%2025M56%2091Q82%2079%2095%2067%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23709b70%22%20stroke-width%3D%221.2%22%3E%3Cpath%20fill%3D%22%238eb98a%22%20d%3D%22M48%2039Q21%2039%2014%2015Q39%2012%2048%2039Z%22%2F%3E%3Cpath%20fill%3D%22%23b1cda0%22%20d%3D%22M50%2030Q36%209%2054%203Q67%2017%2050%2030Z%22%2F%3E%3Cpath%20fill%3D%22%236fa779%22%20d%3D%22M58%2068Q65%2036%2095%2030Q101%2057%2058%2068Z%22%2F%3E%3Cpath%20fill%3D%22%23a0c597%22%20d%3D%22M51%2085Q21%2084%209%2051Q40%2050%2051%2085Z%22%2F%3E%3Cpath%20fill%3D%22%2391b988%22%20d%3D%22M58%20101Q76%2072%20103%2064Q102%2090%2058%20101Z%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23e9f1e3%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20opacity%3D%22.9%22%3E%3Cpath%20d%3D%22M18%2020L43%2034M90%2036L62%2064M15%2056L46%2079M96%2070L63%2096%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+.VPDoc .vp-doc h1 {
+  padding-right: 108px;
+  min-height: 83px;
+  background: var(--garden-botanical) right 5px center / 82px 86px no-repeat,
+    linear-gradient(90deg,#83b58a,#cfe2ca) left bottom / 54px 3px no-repeat;
+}
+.guide-feedback-page .VPDoc .vp-doc h1 { padding-right:0; min-height:0; background:linear-gradient(90deg,#83b58a,#cfe2ca) left bottom / 54px 3px no-repeat; }
+@media(max-width:767px){
+  .VPDoc .vp-doc h1 { padding-right:74px; min-height:63px; background-size:59px 63px,42px 3px; background-position:right 3px center,left bottom; }
+  .guide-feedback-page .VPDoc .vp-doc h1 { padding-right:0; min-height:0; background-size:42px 3px; }
+  .guide-feedback-page .guide-feedback-access { max-width:calc(100% - 52px); margin-inline:auto; }
+}
+@media print{ .VPDoc .vp-doc h1 {background:none;padding-right:0;min-height:0} }
