@@ -76,7 +76,11 @@ async function ownerProbe(request,env,nonce){
     if(row.state!=='ready')return reply({state:row.state,result:row.result?JSON.parse(row.result):null})
     return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桔子哥 · 站长自检</title><body style="font:16px system-ui;margin:32px;line-height:1.7;color:#344b39"><h1>MiniMax 接入自检</h1><p>仅执行一次固定的简短测试，验证订阅 Key 与模型接口；不开放公众问答，不显示密钥。</p><form method="post" action="/api/ask?check='+nonce+'"><button style="background:#347d50;color:white;border:0;border-radius:8px;padding:12px 20px;font-size:16px">运行一次自检</button></form></body></html>',{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}})
   }
-  if(request.headers.get('origin')!=='https://'+HOST)return reply({error:'请从本站自检页面提交。'},403)
+  // Owner probe is authorized by the expiring, random, single-use nonce.
+  // Mobile form posts may omit Origin or send "null" under no-referrer.
+  // Explicit foreign origins and cross-site browser submissions remain blocked.
+  const origin=request.headers.get('origin')
+  if((origin && origin!=='null' && origin!=='https://'+HOST) || request.headers.get('sec-fetch-site')==='cross-site')return reply({error:'请从本站自检页面提交。'},403)
   if(row.state!=='ready')return reply({state:row.state,result:row.result?JSON.parse(row.result):null},409)
   if(typeof env.MINIMAX_SUBSCRIPTION_KEY!=='string'||!env.MINIMAX_SUBSCRIPTION_KEY.startsWith('sk-cp-'))return reply({error:'生产环境订阅 Key 尚未生效或类型不正确。'},503)
   const lock=await db.prepare("UPDATE owner_probe SET state='running' WHERE id=1 AND nonce=? AND state='ready' AND expires>unixepoch()").bind(nonce).run()
@@ -99,10 +103,11 @@ export async function onRequestGet({request,env}){
   try{const row=await env.EXPLORER_DB.prepare('SELECT enabled,daily_requests,minimax_approved,cf_free_confirmed FROM settings WHERE id=1').first();return reply({available:row?.enabled===1&&!!provider(row,env),dailyOutputLimit:DAILY_OUTPUT,dailyRequests:row?.daily_requests||0,perIp:PER_IP,maxOutput:MAX_OUTPUT})}catch{return reply({available:false},503)}
 }
 export async function onRequestPost({request,env}){
-  if(!hostOK(request)||request.headers.get('origin')!=='https://'+HOST)return reply({error:'仅支持本站访问。'},403)
+  if(!hostOK(request))return reply({error:'仅支持本站访问。'},403)
   if(!env.EXPLORER_DB)return reply({error:'AI 服务暂不可用，请使用下方站内导览。'},503)
   const nonce=probeNonce(request)
   if(nonce){try{return await ownerProbe(request,env,nonce)}catch{return reply({error:'自检暂不可用。'},503)}}
+  if(request.headers.get('origin')!=='https://'+HOST)return reply({error:'仅支持本站访问。'},403)
   let q;try{q=await readQuestion(request)}catch{return reply({error:'请输入2–300字的有效问题。'},400)}
   const ip=request.headers.get('CF-Connecting-IP')
   if(!ip)return reply({error:'无法确认请求来源。'},403)
