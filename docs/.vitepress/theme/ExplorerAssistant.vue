@@ -52,13 +52,15 @@ function closeDetail(){reader.value?.close();detail.value=null}
 async function checkAI() {
   if (window.location.hostname !== 'simonai.pages.dev') return
   aiChecking.value = true
+  const controller = new AbortController()
+  const timer = setTimeout(()=>controller.abort(),5000)
   try {
-    const response = await fetch('/api/ask', {cache:'no-store'})
+    const response = await fetch('/api/ask', {cache:'no-store',signal:controller.signal})
     const data = await response.json()
     aiAvailable.value = response.ok && data.available === true
     aiOwner.value = response.ok && data.owner === true
   } catch { aiAvailable.value = false; aiOwner.value = false }
-  finally { aiChecking.value = false }
+  finally { clearTimeout(timer); aiChecking.value = false }
 }
 async function askAI() {
   const question=query.value.trim()
