@@ -63,6 +63,8 @@
 
 - 仅在正式站 simonai.pages.dev 的现有助手中提供主动点击的单轮 AI 问答；不增加导航、自动问答、联网或外部行动权限。GitHub Pages 静态站保留本地导览。
 - Cloudflare Pages Functions /api/ask 使用 Workers AI 服务端绑定（Gemma 4 26B A4B，关闭推理模式）；构建时 scripts/build-explorer-knowledge.mjs 仅从指定公开文章刷新检索索引，不使用私有 Drive、Notion、对话或后台项目资料。答案标注参考文章、资料不足时拒绝编造，不声称实时价格或实测。
-- D1 simonai-explorer-quota 的 requests 表原子预留输出额度后才调用模型；全站每日输出硬上限 10,000,000 Token（UTC 00:00 / 北京时间08:00重置），每次最多800输出Token、问题2–300字、同IP每天10次、至少20秒间隔。模型失败或无法获得用量时保留预留额度；超出单次上限则暂停服务。禁止在前端或 localStorage 实现权威计数。
+- D1 simonai-explorer-quota 的 requests 表原子预留输出额度后才调用模型；全站每日输出硬上限 50,000,000 Token（UTC 00:00 / 北京时间08:00重置），每次最多800输出Token、问题2–300字、同IP每天10次、至少20秒间隔。模型失败或无法获得用量时保留预留额度；超出单次上限则暂停服务。禁止在前端或 localStorage 实现权威计数。
 - settings 表 id=1 的 enabled 为紧急开关（0关闭），daily_requests 初期100次/日，全站预算保护；调整请求数前需核实账户套餐、平台费用、业务需求和风险，不自动升级计费方案。只保留约7日按日HMAC匿名化标识与计量记录（不保存问题正文），前端明确提示第三方模型处理及不要输入敏感信息。IP 限流不是身份认证，出现分布式滥用再评估 Turnstile。
 - 免费 Workers AI 配额与全站其他项目共享；平台费用与本应用 Token 上限不是同一概念。发布后检查 GET /api/ask、实际问答、错误降级、计量和移动端显示；部署成功不等同于验收成功。
+
+- 2026-11-30 更新：MiniMax 订阅 Key 作为优先候选，仅接受服务端加密变量 MINIMAX_SUBSCRIPTION_KEY（sk-cp- 前缀）；D1 settings.minimax_approved=1 须在确认具体订阅允许公开网站服务并完成测试后设置。候选模型 MiniMax-M3.1-Flash-Preview，实际可用性待账户验证。Cloudflare 备用仅在核实计费安全后设置 cf_free_confirmed=1；只在明确 HTTP 429 时切换，事先预留两次输出预算，不对不确定失败自动重试。默认两个开关均为0，保留100次/日试运行保护，不自动开通按量计费、不自动消耗新购积分。订阅到期前复核授权并关闭或更换服务。前端主动提交才发送问题。模型未接通时保留本地检索。
