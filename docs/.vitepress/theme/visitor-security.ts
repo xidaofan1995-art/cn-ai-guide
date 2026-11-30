@@ -10,7 +10,7 @@ function loadTurnstile(){
  return loader
 }
 export async function visitorPost(data:any){const r=await fetch('/api/visitor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});const j=await r.json();if(!r.ok)throw Error(j.error||'请求失败');return j}
-export async function visitorVerified(){try{const r=await fetch('/api/visitor',{cache:'no-store'});return r.ok&&(await r.json()).verified===true}catch{return false}}
+export async function visitorVerified(){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),5000);try{const r=await fetch('/api/visitor',{cache:'no-store',signal:controller.signal});return r.ok&&(await r.json()).verified===true}catch{return false}finally{clearTimeout(timer)}}
 export async function challenge(el:HTMLElement,onOK:()=>void,onError:(s:string)=>void){
  const t=await loadTurnstile()
  if(!el.isConnected)return
