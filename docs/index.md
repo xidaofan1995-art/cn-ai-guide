@@ -1,7 +1,7 @@
 ---
 layout: page
 lastUpdated: false
-description: 看懂 AI 全貌，选对工具，做成实事。从日常办公到制造出海，用图表、同题实测和可复核的案例帮你做选择。
+description: 从全局探索 AI，让决策更高效。拒绝碎片化阅读，用全景图表、横向对比和实战案例系统探索 AI 知识、工具与实践。
 ---
 
 <script setup>
