@@ -14,25 +14,108 @@ const query = ref('')
 const trigger = ref<HTMLButtonElement>()
 const input = ref<HTMLInputElement>()
 const entries = [
-  { title: '从零开始：7 天练习', path: '/start/', tags: '入门 学习 新手 AI 基础 怎么学' },
-  { title: '全球 AI 大模型全景', path: '/topics/global-models', tags: '模型 ChatGPT Claude Gemini GPT DeepSeek 国内 国外 对比 选择' },
-  { title: '工具实测与选型目录', path: '/tools/', tags: '工具 推荐 选择 测评 插件 应用 市场调研 用户研究' },
-  { title: '工具实测方法', path: '/tools/method', tags: '可靠 证据 评测 对比 方法 推荐 标准' },
-  { title: 'AI 订阅与 API 成本地图', path: '/topics/ai-cost', tags: '费用 免费 付费 价格 预算 会员 成本' },
-  { title: '海关数据选型实测', path: '/tools/trade-data', tags: '外贸 出海 海关 市场 数据 客户 调研' },
-  { title: '海外潜客开发工作流', path: '/topics/overseas-lead-workflow', tags: '外贸 出海 客户 买家 潜客 B2B' },
-  { title: 'AI 如何做智能硬件市场调研', path: '/topics/eink-market-research', tags: '市场调研 竞品 需求 智能硬件 用户研究 水墨屏 产品' },
-  { title: '智能硬件产品开发全景', path: '/topics/hardware-development', tags: '智能硬件 产品经理 IPD 开发 学习 研发' },
-  { title: '全屋智能生态全景', path: '/topics/smart-home-ecosystem', tags: '智能家居 全屋智能 传感器 协议' },
-  { title: '个人多 Agent 工作流', path: '/topics/multi-agent-workflow', tags: 'Agent 智能体 自动化 WorkBuddy Hermes 工作流 插件' },
-  { title: '多 AI 共享记忆与归档', path: '/tools/obsidian-agent-knowledge', tags: 'Obsidian 知识库 记忆 同步 多智能体' },
-  { title: '个人 RAG 知识库', path: '/topics/personal-rag', tags: 'RAG 知识库 检索 文档' },
-  { title: '提示词库', path: '/prompts/', tags: '提示词 prompt 模板' },
-  { title: '实战案例', path: '/scenarios/', tags: '案例 营销 办公 Excel PPT 文案' },
-  { title: '留言板：反馈与需求', path: '/feedback/', tags: '联系 客服 建议 反馈 自研 插件 需求' },
-  { title: '关于网站', path: '/about/', tags: '关于 作者 网站 收费 原则' }
+  {
+    "title": "从零开始：7 天练习",
+    "path": "/start/",
+    "tags": "入门 学习 新手"
+  },
+  {
+    "title": "AI技术体系全景",
+    "path": "/basics/concepts",
+    "tags": "模型 Token API Agent CLI MCP Skill 插件 概念"
+  },
+  {
+    "title": "全球AI大模型全景",
+    "path": "/topics/global-models",
+    "tags": "模型 ChatGPT Claude Gemini GPT DeepSeek 国产 国外 对比 选择"
+  },
+  {
+    "title": "AI数据安全与隐私",
+    "path": "/topics/ai-data-privacy",
+    "tags": "隐私 安全 数据 合规 脱敏"
+  },
+  {
+    "title": "AI输出质量控制",
+    "path": "/topics/chart-quality",
+    "tags": "可靠 证据 核对 事实 图表 幻觉"
+  },
+  {
+    "title": "AI知识库与记忆体系",
+    "path": "/tools/obsidian-agent-knowledge",
+    "tags": "Obsidian Notion RAG 知识库 记忆 同步 多智能体 检索"
+  },
+  {
+    "title": "个人AI自动化与多Agent",
+    "path": "/topics/multi-agent-workflow",
+    "tags": "Agent 智能体 自动化 WorkBuddy Hermes 工作流 手机 电脑 跨端"
+  },
+  {
+    "title": "AI订阅与API成本",
+    "path": "/topics/ai-cost",
+    "tags": "费用 免费 付费 价格 预算 会员 成本"
+  },
+  {
+    "title": "本地大模型部署",
+    "path": "/topics/local-llm",
+    "tags": "本地 Ollama LM Studio 离线 内存 显存"
+  },
+  {
+    "title": "Vibe Coding与AI开发",
+    "path": "/topics/vibe-coding",
+    "tags": "编程 开发 网站 代码 产品 IDE"
+  },
+  {
+    "title": "AI市场研究与产品选品",
+    "path": "/topics/overseas-product-selection",
+    "tags": "市场调研 竞品 需求 用户研究 选品 水墨屏 产品"
+  },
+  {
+    "title": "智能硬件产品开发与产业链",
+    "path": "/topics/hardware-development",
+    "tags": "智能硬件 产品经理 IPD 研发 ODM 供应链"
+  },
+  {
+    "title": "AI外贸获客全景",
+    "path": "/topics/overseas-lead-workflow",
+    "tags": "外贸 出海 客户 买家 潜客 B2B 背调 展会"
+  },
+  {
+    "title": "海关数据选型实查",
+    "path": "/tools/trade-data",
+    "tags": "外贸 海关 贸易 数据 买家 付费"
+  },
+  {
+    "title": "AI办公生产力全景",
+    "path": "/scenarios/",
+    "tags": "办公 Excel PPT 邮件 周报 文案 提示词"
+  },
+  {
+    "title": "工具与实践总览",
+    "path": "/tools/",
+    "tags": "工具 推荐 测评 插件 应用"
+  },
+  {
+    "title": "留言板：反馈与需求",
+    "path": "/feedback/",
+    "tags": "联系 客服 建议 反馈 自研"
+  },
+  {
+    "title": "关于网站",
+    "path": "/about/",
+    "tags": "关于 作者 网站 收费 原则"
+  },
+  {
+    "title": "全屋智能生态（延伸研究）",
+    "path": "/topics/smart-home-ecosystem",
+    "tags": "智能家居 全屋智能 传感器 协议"
+  },
+  {
+    "title": "智能摄像头（延伸研究）",
+    "path": "/topics/smart-camera",
+    "tags": "摄像头 安防 录像"
+  }
 ]
-const shortcuts = [entries[0], entries[2], entries[7], entries[8], entries[15]]
+const shortcuts = [entries[2], entries[5], entries[10], entries[14], entries[16]]
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return shortcuts
