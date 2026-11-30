@@ -14,7 +14,7 @@ import FeedbackTree from '../.vitepress/theme/FeedbackTree.vue'
 
 # 留言树
 
-留下你的 AI 使用问题、教程需求或网站建议。
+这里是桔子哥的 AI 探索留言板，欢迎留下 AI 使用问题、教程需求或网站建议。
 
 </div>
 
