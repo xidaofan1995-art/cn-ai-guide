@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, nextTick, ref } from 'vue'
+import { challenge,visitorVerified,visitorPost,archiveKey,deleteArchive } from './visitor-security'
 import { withBase } from 'vitepress'
 import messageData from './feedback-discussions.json'
 
@@ -29,6 +30,29 @@ onMounted(async () => {
 })
 const discussions = 'https://github.com/xidaofan1995-art/cn-ai-guide/discussions'
 const composeDialog = ref<HTMLDialogElement>()
+const privateBody=ref('')
+const privateConsent=ref(false)
+const privateBusy=ref(false)
+const privateStatus=ref('')
+const verifyNeeded=ref(false)
+const verifyBox=ref<HTMLDivElement>()
+let stopVerify:(()=>void)|undefined
+async function verifyFeedback(){
+  stopVerify?.();verifyNeeded.value=true;privateStatus.value='正在加载人机验证…';await nextTick()
+  try{if(verifyBox.value)stopVerify=await challenge(verifyBox.value,()=>{verifyNeeded.value=false;privateStatus.value='验证完成，请提交留言。'},v=>{privateStatus.value=v})}catch(e){privateStatus.value=String((e as Error).message)}
+}
+async function sendPrivate(){
+ if(privateBusy.value||!privateConsent.value||privateBody.value.trim().length<5)return
+ privateBusy.value=true
+ try{
+   if(!await visitorVerified()){await verifyFeedback();return}
+   const key=archiveKey();if(!key)throw Error('浏览器无法保存删除凭证，请允许本地存储。')
+   await visitorPost({op:'feedback',key,body:privateBody.value.trim(),consent:true})
+   privateStatus.value='留言已提交，仅站长可见。';privateBody.value='';privateConsent.value=false
+ }catch(e){privateStatus.value=String((e as Error).message)}finally{privateBusy.value=false}
+}
+async function removePrivate(){try{privateStatus.value=await deleteArchive()?'已删除本浏览器保存的私密留言与聊天。':'没有可用删除凭证。'}catch{privateStatus.value='删除未完成，请重试。'}}
+onUnmounted(()=>stopVerify?.())
 
 const positions = [
   [32, 29, 26, 20], [52, 20, 50, 16], [72, 26, 74, 21],
@@ -83,9 +107,9 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
       <button type="button" class="guide-feedback-write" @click="composeDialog?.showModal()">挂一条留言</button>
       <a :href="discussions">浏览留言与回复 <span aria-hidden="true">↗</span></a>
     </div>
-    <p class="guide-feedback-access">留言与回复公开。发帖需要 GitHub 账号，发布后通常几分钟会挂到树上。</p>
+    <p class="guide-feedback-access">公开留言需要 GitHub 账号；私密建议无需账号，仅站长可见。</p>
 
-    <dialog ref="composeDialog" class="feedback-compose" aria-labelledby="feedback-compose-title">
+    <dialog ref="composeDialog" class="feedback-compose" aria-labelledby="feedback-compose-title" @close="stopVerify?.();verifyNeeded=false">
       <form method="dialog">
         <button class="feedback-compose-close" aria-label="关闭">×</button>
       </form>
@@ -95,7 +119,16 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
         <a class="guide-feedback-write" :href="discussions + '/new?category=ideas'">写一条建议 <span aria-hidden="true">↗</span></a>
         <a :href="discussions + '/new?category=show-and-tell'">分享实战经验 <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="guide-feedback-access">将在 GitHub 发帖。留言会公开，分享案例时请隐去个人和公司信息。</p>
+      <p class="guide-feedback-access">上述链接将在 GitHub 公开发帖。分享案例时请隐去个人和公司信息。</p>
+      <div class="private-feedback">
+        <h3>私密建议（无需账号）</h3>
+        <textarea v-model="privateBody" maxlength="1000" rows="4" placeholder="告诉我你的需求或建议…" aria-label="私密建议"></textarea>
+        <label><input v-model="privateConsent" type="checkbox" /> 同意站长保存脱敏留言30天，用于处理反馈。</label>
+        <div v-if="verifyNeeded"><div ref="verifyBox"></div><button type="button" @click="verifyFeedback">重新验证</button></div>
+        <div class="guide-feedback-actions"><button class="guide-feedback-write" type="button" :disabled="privateBusy||!privateConsent||privateBody.trim().length<5" @click="sendPrivate">提交私密建议</button><button type="button" @click="removePrivate">删除已保存数据</button></div>
+        <p v-if="privateStatus" role="status">{{ privateStatus }}</p>
+        <p class="guide-feedback-access">仅站长可见，不在留言树展示。请勿填写密钥、联系方式或公司机密。</p>
+      </div>
     </dialog>
   </section>
 </template>
@@ -301,4 +334,5 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
     font-size: 11px;
   }
 }
+.private-feedback{border-top:1px solid #dce6d8;margin-top:16px;padding-top:12px;font-size:13px;display:grid;gap:8px}.private-feedback textarea{width:100%;padding:9px;border:1px solid #ccd8c9;border-radius:8px;background:#fff;color:#344b39}.private-feedback label{display:flex;gap:6px;align-items:start}.private-feedback input{accent-color:#347d50}.private-feedback button:disabled{opacity:.5;cursor:not-allowed}.feedback-compose{max-height:85dvh;overflow-y:auto}
 </style>
