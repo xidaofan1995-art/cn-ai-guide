@@ -45,6 +45,22 @@ try {
            assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el,'::before').display),'none','keep this surface undecorated: '+selector)
          }
        }
+       if(path==='/'){
+         const map=page.locator('.garden-ai-map')
+         assert.equal(await map.count(),1,'one ecosystem map inside homepage banner')
+         assert.equal(await map.locator('a.garden-ai-item').count(),12,'twelve representative tool and practice entries')
+         const box=await map.boundingBox()
+         assert.ok(box && box.x>=0 && box.x+box.width<=viewport.width+2,'ecosystem map fits viewport')
+         assert.equal(await map.locator('svg.garden-ai-icon').count(),0,'no standalone oversized logos')
+       }
+       if(path==='/about/'){
+         const details=page.locator('details.privacy-details')
+         assert.equal(await details.count(),1,'complete privacy disclosure preserved')
+         assert.equal(await details.evaluate(el=>el.open),false,'privacy detail collapsed by default')
+         await details.locator('summary').click()
+         assert.equal(await details.evaluate(el=>el.open),true,'privacy details expandable')
+         await details.locator('summary').click()
+       }
        if(path==='/feedback/')await page.getByRole('button',{name:'挂一条留言',exact:true}).waitFor()
        const broken=await page.locator('img').evaluateAll(imgs=>imgs.filter(i=>i.complete&&i.naturalWidth===0&&i.getAttribute('src')).map(i=>i.src))
        assert.deepEqual(broken,[],'broken images')
