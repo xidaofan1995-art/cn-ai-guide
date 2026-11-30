@@ -1,0 +1,15 @@
+{
+  "name": "simonai",
+  "pages_build_output_dir": "./docs/.vitepress/dist",
+  "compatibility_date": "2026-11-27",
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "EXPLORER_DB",
+      "database_name": "simonai-explorer-quota",
+      "database_id": "28e0f879-c447-4b8b-bea7-14ddf5b759b8"
+    }
+  ]
+}
