@@ -148,7 +148,7 @@ const layers: {title:string;items:Item[]}[] = [
         </div>
       </div>
     </div>
-    <p class="garden-ai-note">代表性工具与场景 · 非排名或合作背书</p>
+    <p class="garden-ai-note"><a :href="withBase('/basics/concepts.html')">知识库 · Agent · API / MCP · 工作流</a><br>代表性工具与场景 · 非排名或合作背书</p>
   </figure>
 </template>
 
