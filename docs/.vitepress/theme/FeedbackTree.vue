@@ -141,7 +141,7 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
     <div class="guide-feedback-actions">
       <a class="guide-feedback-write" :href="composeUrl">挂一条留言</a>
     </div>
-    <p class="guide-feedback-access">留言公开 · 发布需 GitHub 账号</p>
+    <p class="guide-feedback-access">留言与回复公开，浏览无需登录；发布将跳转 GitHub，网名为 GitHub 用户名。请勿填写个人隐私或公司机密。</p>
 
     <section class="feedback-list" aria-labelledby="feedback-list-title">
       <div class="feedback-list-heading">
