@@ -125,9 +125,10 @@ async function sendMessage(run:number){
   const timer=setTimeout(()=>controller.abort(),12000)
   try{
     const response=await fetch('/api/guestbook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:nickname.value,body:body.value,consent:true}),signal:controller.signal})
-    const data=await response.json()
+    const data=await response.json().catch(()=>null)
     if(run!==attempt)return
-    if(!response.ok)throw Error(data.error||'提交失败')
+    if(!data || typeof data !== 'object')throw Error('留言服务返回异常（HTTP '+response.status+'），请稍后重试。')
+    if(!response.ok || data.ok!==true || data.status!=='pending')throw Error(data.error||'提交失败，请稍后重试。')
     success.value=true
     status.value='留言提交成功！审核通过后将在留言树展示。'
     nickname.value='';body.value=''
