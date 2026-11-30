@@ -11,6 +11,46 @@ const still = ref(false)
 const moving = ref(false)
 const scrolling = ref(false)
 const query = ref('')
+const aiAvailable = ref(false)
+const aiChecking = ref(false)
+const aiBusy = ref(false)
+const aiAnswer = ref('')
+const aiQuestion = ref('')
+const aiError = ref('')
+const aiSources = ref<{title:string;url:string}[]>([])
+let aiController: AbortController | undefined
+let aiVersion = 0
+async function checkAI() {
+  if (window.location.hostname !== 'simonai.pages.dev') return
+  aiChecking.value = true
+  try {
+    const response = await fetch('/api/ask', {cache:'no-store'})
+    const data = await response.json()
+    aiAvailable.value = response.ok && data.available === true
+  } catch { aiAvailable.value = false }
+  finally { aiChecking.value = false }
+}
+async function askAI() {
+  const question = query.value.trim()
+  if (!aiAvailable.value || aiBusy.value || question.length < 2) return
+  const version = ++aiVersion
+  aiBusy.value = true; aiAnswer.value = ''; aiError.value = ''; aiSources.value = []; aiQuestion.value = question
+  aiController = new AbortController()
+  const timeout = setTimeout(() => aiController?.abort(), 45000)
+  try {
+    const response = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question}), signal:aiController.signal})
+    const data = await response.json()
+    if(version !== aiVersion) return
+    if(!response.ok) { aiError.value = data.error || 'AI 问答暂不可用'; return }
+    aiAnswer.value = typeof data.answer === 'string' ? data.answer : '暂未得到回答'
+    aiSources.value = Array.isArray(data.sources) ? data.sources.filter((x: any) => typeof x.title === 'string' && typeof x.url === 'string' && /^\/(?:topics|tools|basics|scenarios)\//.test(x.url)) : []
+  } catch { if(version===aiVersion) aiError.value = '问答暂未完成，请使用下方知识入口。' }
+  finally { clearTimeout(timeout); if(version===aiVersion) aiBusy.value = false }
+}
+function clearAI() {
+  ++aiVersion; aiController?.abort(); aiBusy.value=false; aiAnswer.value=''; aiError.value=''; aiSources.value=[]; aiQuestion.value=''
+}
+
 const trigger = ref<HTMLButtonElement>()
 const input = ref<HTMLInputElement>()
 const entries = [
@@ -163,7 +203,7 @@ function close(focus = false) {
 function toggle() {
   clearTimeout(scrollTimer); scrolling.value = false
   if (open.value) close(true)
-  else { open.value = true; nextTick(() => input.value?.focus()) }
+  else { open.value = true; nextTick(() => input.value?.focus()); void checkAI() }
 }
 function hide() { close(); hidden.value = true; save() }
 function wake() { hidden.value = false; save(); nextTick(() => trigger.value?.focus()) }
@@ -192,7 +232,7 @@ onMounted(() => {
   else window.addEventListener('load', initialize, { once: true })
 })
 onUnmounted(() => {
-  stopMotion(); clearTimeout(loadTimer); clearTimeout(scrollTimer)
+  stopMotion(); clearTimeout(loadTimer); clearTimeout(scrollTimer); clearAI()
   motion?.removeEventListener('change', schedule)
   document.removeEventListener('visibilitychange', schedule)
   document.removeEventListener('keydown', keydown)
@@ -200,7 +240,7 @@ onUnmounted(() => {
   window.removeEventListener('load', initialize)
 })
 watch([open, hidden, still], schedule)
-watch(() => route.path, () => { close(); query.value = ''; scrolling.value = false; clearTimeout(scrollTimer) })
+watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.value = false; clearTimeout(scrollTimer) })
 </script>
 
 <template>
@@ -208,7 +248,7 @@ watch(() => route.path, () => { close(); query.value = ''; scrolling.value = fal
     <aside v-if="ready" class="explorer" :class="{ 'is-scrolling': scrolling && !open && !hidden }" aria-label="桔子哥网站助手">
       <button v-if="hidden" class="wake" type="button" @click="wake">唤醒桔子哥</button>
       <template v-else>
-        <section v-if="open" id="explorer-panel" class="panel" aria-label="桔子哥站内导览" role="region">
+        <section v-if="open" id="explorer-panel" class="panel" aria-label="桔子哥知识问答与导览" role="region">
           <header class="panel-head">
             <div><strong>桔子哥 · AI Explorer</strong><small>知识研究与工具选型助手</small></div>
             <button class="close" type="button" aria-label="收起助手" @click="close(true)">×</button>
@@ -216,14 +256,29 @@ watch(() => route.path, () => { close(); query.value = ''; scrolling.value = fal
           <div class="panel-body">
             <p>想学习 AI，还是找适合你的业务工具？我帮你找到站内相关知识。</p>
             <label class="search-label" for="explorer-query">输入关键词或业务问题</label>
-            <input id="explorer-query" ref="input" v-model="query" type="search" maxlength="160" placeholder="例如：市场调研、外贸、AI工具" />
+            <input id="explorer-query" ref="input" v-model="query" type="search" maxlength="300" placeholder="例如：市场调研、外贸、AI工具" @keydown.enter.prevent="askAI" />
+            <div v-if="aiAvailable" class="ai-controls">
+              <button type="button" class="ask-button" :disabled="aiBusy || query.trim().length < 2" @click="askAI">{{ aiBusy ? '正在研究…' : 'AI 回答' }}</button>
+              <small>每个网络地址每天最多10次 · 间隔20秒</small>
+            </div>
+            <small v-else-if="aiChecking" class="notice">正在检查 AI 服务…</small>
+            <div v-if="aiBusy || aiAnswer || aiError" class="ai-result" aria-live="polite">
+              <strong>{{ aiQuestion }}</strong>
+              <p v-if="aiBusy">正在根据公开站内知识整理回答…</p>
+              <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
+              <p v-else class="ai-text">{{ aiAnswer }}</p>
+              <div v-if="aiSources.length" class="results">
+                <small class="section-label">检索参考（请打开原文核对）</small>
+                <a v-for="source in aiSources" :key="source.url" :href="withBase(source.url)" @click="close()">{{ source.title }} <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
             <small class="section-label">{{ query.trim() ? '相关站内内容' : '从这些问题开始' }}</small>
             <div v-if="results.length" class="results">
               <a v-for="item in results" :key="item.path" :href="withBase(item.path)" @click="close()">{{ item.title }} <span aria-hidden="true">→</span></a>
             </div>
             <p v-else class="empty">暂未匹配到精选内容，可使用全站搜索或留言板。</p>
             <div class="actions"><button type="button" @click="fullSearch">全站搜索</button><a :href="withBase('/feedback/')">提建议 / 联系站长</a></div>
-            <small class="notice">当前为本地站内导览版，不调用大模型，不上传搜索内容。</small>
+            <small class="notice">{{ aiAvailable ? "只有主动提交 AI 回答时才会向 Cloudflare AI 服务发送问题；请勿输入隐私、密钥或企业机密。回答仅供参考，不实时联网，可能不准确。" : "当前可使用本地站内导览；关键词搜索不会上传。" }}</small>
           </div>
           <footer class="panel-footer">
             <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
@@ -252,6 +307,7 @@ watch(() => route.path, () => { close(); query.value = ''; scrolling.value = fal
 @keyframes explorer-nod{0%,100%{transform:rotate(0)}35%{transform:rotate(-4deg) translateY(-2px)}70%{transform:rotate(2deg)}}
 .panel{width:340px;max-width:calc(100vw - 28px);max-height:min(560px,calc(100dvh - 155px));overflow:auto;background:#fffdf8;border:1px solid #dce2d3;border-radius:15px;box-shadow:0 9px 32px #303c3326;overscroll-behavior:contain;text-align:left}
 .panel-head{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-bottom:1px solid #e4e8dd;background:#f1f3e9;gap:8px}
+.ai-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}.ask-button{background:#356b43;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}.ask-button:disabled{opacity:.45;cursor:not-allowed}.ai-controls small{font-size:10px;color:#657267}.ai-result{margin:12px 0;padding:10px 11px;background:#f0f5eb;border:1px solid #dbe5d7;border-radius:10px;overflow-wrap:anywhere}.ai-result strong{display:block;font-size:12px;margin-bottom:7px}.ai-result p{margin:0;font-size:13px}.ai-text{white-space:pre-wrap}.ai-error{color:#80583d}.ai-result .results{margin-top:8px}
 .panel-head strong{font-size:15px;display:block}.panel-head small,.section-label,.notice{font-size:11px;color:#657267;display:block;line-height:1.6}
 .close{font-size:24px;line-height:1;min-width:36px;min-height:36px;cursor:pointer}
 .panel-body{padding:14px 16px}.panel-body p{font-size:13px;line-height:1.65;margin:0 0 12px}.search-label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
