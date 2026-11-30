@@ -1,7 +1,7 @@
 import knowledge from '../../server/explorer-knowledge.generated.js'
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it'
-const DAILY_OUTPUT = 10000000
+const DAILY_OUTPUT = 50000000
 const MAX_OUTPUT = 800
 const PER_IP = 10
 const MIN_INTERVAL = 20000
@@ -44,15 +44,33 @@ async function identity(ip,day,salt){
   const bytes=new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(day+'|'+ip)))
   return Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')
 }
+// Subscription keys only; do not silently fall back to a pay-as-you-go key.
+function provider(settings,env){
+  if(settings?.minimax_approved===1 && typeof env.MINIMAX_SUBSCRIPTION_KEY==='string' && env.MINIMAX_SUBSCRIPTION_KEY.startsWith('sk-cp-')) return 'minimax'
+  if(settings?.cf_free_confirmed===1 && env.AI) return 'cloudflare'
+  return null
+}
+async function inference(which,env,messages){
+  if(which==='cloudflare') return env.AI.run(MODEL,{messages,chat_template_kwargs:{enable_thinking:false},max_completion_tokens:MAX_OUTPUT,n:1,temperature:0.2,stream:false,store:false})
+  const res=await fetch('https://api.minimax.cn/v1/chat/completions',{
+    method:'POST',redirect:'error',headers:{Authorization:'Bearer '+env.MINIMAX_SUBSCRIPTION_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({model:'MiniMax-M3.1-Flash-Preview',messages,max_completion_tokens:MAX_OUTPUT,temperature:0.2,n:1,stream:false,reasoning_split:true}),
+    signal:AbortSignal.timeout(35000)
+  })
+  if(!res.ok) { const err=new Error('provider unavailable');err.httpStatus=res.status;throw err }
+  const out=await res.json()
+  if(out.error || (out.base_resp?.status_code && out.base_resp.status_code!==0)) throw Error('provider unavailable')
+  return out
+}
 function hostOK(request){return new URL(request.url).hostname===HOST}
 export async function onRequestGet({request,env}){
   if(!hostOK(request))return reply({available:false},404)
-  if(!env.EXPLORER_DB||!env.AI)return reply({available:false},503)
-  try{const row=await env.EXPLORER_DB.prepare('SELECT enabled,daily_requests FROM settings WHERE id=1').first();return reply({available:row?.enabled===1,dailyOutputLimit:DAILY_OUTPUT,dailyRequests:row?.daily_requests||0,perIp:PER_IP,maxOutput:MAX_OUTPUT})}catch{return reply({available:false},503)}
+  if(!env.EXPLORER_DB)return reply({available:false},503)
+  try{const row=await env.EXPLORER_DB.prepare('SELECT enabled,daily_requests,minimax_approved,cf_free_confirmed FROM settings WHERE id=1').first();return reply({available:row?.enabled===1&&!!provider(row,env),dailyOutputLimit:DAILY_OUTPUT,dailyRequests:row?.daily_requests||0,perIp:PER_IP,maxOutput:MAX_OUTPUT})}catch{return reply({available:false},503)}
 }
 export async function onRequestPost({request,env}){
   if(!hostOK(request)||request.headers.get('origin')!=='https://'+HOST)return reply({error:'仅支持本站访问。'},403)
-  if(!env.EXPLORER_DB||!env.AI)return reply({error:'AI 服务暂不可用，请使用下方站内导览。'},503)
+  if(!env.EXPLORER_DB)return reply({error:'AI 服务暂不可用，请使用下方站内导览。'},503)
   let q;try{q=await readQuestion(request)}catch{return reply({error:'请输入2–300字的有效问题。'},400)}
   const ip=request.headers.get('CF-Connecting-IP')
   if(!ip)return reply({error:'无法确认请求来源。'},403)
@@ -63,8 +81,10 @@ export async function onRequestPost({request,env}){
   if(new TextEncoder().encode(system+user).byteLength>12000)return reply({error:'问题上下文过长，请缩小范围。'},400)
   const db=env.EXPLORER_DB,now=Date.now(),day=new Date(now).toISOString().slice(0,10),id=crypto.randomUUID()
   try{
-    const settings=await db.prepare('SELECT salt,enabled,daily_requests FROM settings WHERE id=1').first()
+    const settings=await db.prepare('SELECT salt,enabled,daily_requests,minimax_approved,cf_free_confirmed FROM settings WHERE id=1').first()
     if(!settings||settings.enabled!==1||!settings.salt||!Number.isSafeInteger(settings.daily_requests)||settings.daily_requests<1)return reply({error:'AI 问答已暂停，请使用站内导览。'},503)
+    const which=provider(settings,env)
+    if(!which)return reply({error:'AI 问答暂未开放，请使用站内导览。'},503)
     const visitor=await identity(ip,day,settings.salt)
     // One serialized SQLite write checks and reserves all quotas before any inference.
     const sql="INSERT INTO requests(id,day,visitor,created,reserved,status) SELECT ?,?,?,?,?,'pending' WHERE (SELECT enabled FROM settings WHERE id=1)=1 AND (SELECT count(*) FROM requests WHERE day=?) < (SELECT daily_requests FROM settings WHERE id=1) AND (SELECT coalesce(sum(coalesce(actual,reserved)),0) FROM requests WHERE day=?) + ? <= ? AND (SELECT count(*) FROM requests WHERE day=? AND visitor=?) < ? AND NOT EXISTS (SELECT 1 FROM requests WHERE day=? AND visitor=? AND (created>? OR (status='pending' AND created>?)))"
@@ -74,8 +94,13 @@ export async function onRequestPost({request,env}){
     const cutoff=new Date(now-7*86400000).toISOString().slice(0,10)
     await db.prepare('DELETE FROM requests WHERE day < ?').bind(cutoff).run()
     let out
-    try{out=await env.AI.run(MODEL,{messages:[{role:'system',content:system},{role:'user',content:user}],chat_template_kwargs:{enable_thinking:false},max_completion_tokens:MAX_OUTPUT,n:1,temperature:0.2,stream:false,store:false})}
-    catch{await db.prepare("UPDATE requests SET status='failed' WHERE id=?").bind(id).run();return reply({error:'模型暂时不可用或平台额度已用完，请稍后再试。'},503)}
+    const messages=[{role:'system',content:system},{role:'user',content:user}]
+    try{out=await inference(which,env,messages)}
+    catch(err){
+      // Keep the reservation on every failure. No same-request retry: upstream usage may be unknown.
+      await db.prepare("UPDATE requests SET status='failed' WHERE id=?").bind(id).run()
+      return reply({error:'模型暂时不可用或订阅额度已用完，请使用站内导览。'},503)
+    }
     const used=out?.usage?.completion_tokens,prompt=out?.usage?.prompt_tokens
     const actual=Number.isSafeInteger(used)&&used>=0?used:null
     const input=Number.isSafeInteger(prompt)&&prompt>=0?prompt:null
@@ -84,6 +109,6 @@ export async function onRequestPost({request,env}){
     if(actual!==null&&actual>MAX_OUTPUT){await db.prepare('UPDATE settings SET enabled=0 WHERE id=1').run();return reply({error:'模型用量异常，AI 问答已暂停。'},503)}
     const text=out?.choices?.[0]?.message?.content??out?.response
     if(typeof text!=='string'||!text.trim())return reply({error:'模型没有返回可用答案，请使用站内导览。'},503)
-    return reply({answer:text.trim().slice(0,5000),sources:sources.map(({title,url})=>({title,url})),mode:'ai'})
+    return reply({answer:text.replace(/<think>[\s\S]*?<\/think>/gi,'').trim().slice(0,5000),sources:sources.map(({title,url})=>({title,url})),mode:'ai'})
   }catch{return reply({error:'AI 问答暂不可用，请使用站内导览。'},503)}
 }
