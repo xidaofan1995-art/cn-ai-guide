@@ -1,0 +1,63 @@
+name: Website quality checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CF_PAGES: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run docs:build
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: |
+          npm run docs:preview -- --host 127.0.0.1 --port 4173 > /tmp/site-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          node scripts/browser-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-qa-screenshots
+          path: qa-results/
+          retention-days: 7
+  live-read-only:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify public routes and JSON contracts
+        run: |
+          python - <<'PY'
+          import json,time,urllib.request,urllib.error
+          base='https://simonai.pages.dev'
+          def check():
+              for path in ['/', '/basics/', '/topics/', '/tools/', '/feedback/', '/about/']:
+                  with urllib.request.urlopen(base+path,timeout=15) as r:
+                      assert r.status==200 and 'text/html' in r.headers.get('Content-Type',''),path
+              for path,key in [('/api/guestbook','entries'),('/api/visitor','verified'),('/api/ask','available')]:
+                  with urllib.request.urlopen(base+path,timeout=15) as r:
+                      assert 'application/json' in r.headers.get('Content-Type',''),path
+                      assert key in json.load(r),path
+              print('PASS public pages and API response contracts')
+          for i in range(4):
+              try:
+                  check();break
+              except Exception as e:
+                  print('Attempt failed:',str(e))
+                  if i==3:raise
+                  time.sleep(15)
+          PY
