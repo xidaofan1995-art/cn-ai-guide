@@ -28,16 +28,16 @@ try {
          const heading=await page.locator('.VPDoc .vp-doc h1').first().evaluate(el=>({image:getComputedStyle(el).backgroundImage,padding:parseFloat(getComputedStyle(el).paddingRight)}))
          assert.doesNotMatch(heading.image,/data:image\/svg\+xml/,'standalone heading illustration should be removed')
          assert.ok(heading.padding<30,'heading should not reserve illustration space')
-         const shell=await page.locator('.VPDoc').first().evaluate(el=>getComputedStyle(el).backgroundImage)
-         assert.match(shell,/data:image\/svg\+xml/,'missing subtle page background')
+         const shell=await page.locator('.VPDoc').first().evaluate(el=>getComputedStyle(el,'::before').backgroundImage)
+         assert.match(shell,/garden-flowers\/daisy-.*\.webp/,'missing photographic page background')
          if(path!=='/feedback/'){
-           const body=await page.locator('.VPDoc .vp-doc').first().evaluate(el=>getComputedStyle(el).backgroundImage)
-           assert.match(body,/data:image\/svg\+xml/,'missing article background accent')
+           const body=await page.locator('.VPDoc .vp-doc').first().evaluate(el=>getComputedStyle(el,'::after').backgroundImage)
+           assert.match(body,/garden-flowers\/daisy-.*\.webp/,'missing photographic article accent')
          }
        }
        if(path==='/'){
          for(const selector of ['.garden-cell-basics','.garden-cell-tests','.garden-cell-office','.garden-cell-export','.garden-legend']){
-           assert.match(await page.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage),/data:image\/svg\+xml/,'missing subtle home background: '+selector)
+           assert.match(await page.locator(selector).evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/garden-flowers\/daisy-.*\.webp/,'missing photographic home background: '+selector)
          }
        }
        if(path==='/feedback/')await page.getByRole('button',{name:'挂一条留言',exact:true}).waitFor()
