@@ -13,15 +13,26 @@ const scrolling = ref(false)
 const query = ref('')
 const aiAvailable = ref(false)
 const aiOwner = ref(false)
-const aiMode = ref('')
 const aiChecking = ref(false)
 const aiBusy = ref(false)
-const aiAnswer = ref('')
-const aiQuestion = ref('')
-const aiError = ref('')
-const aiSources = ref<{title:string;url:string}[]>([])
+type Source = {title:string;url:string}
+type Turn = {id:number;question:string;answer:string;mode:'pending'|'ai'|'local'|'error';sources:Source[]}
+const turns = ref<Turn[]>([])
+const detail = ref<Turn|null>(null)
+const reader = ref<HTMLDialogElement>()
+const trigger = ref<HTMLButtonElement>()
+const input = ref<HTMLInputElement>()
+const answerBody = ref<HTMLDivElement>()
 let aiController: AbortController | undefined
 let aiVersion = 0
+let serial = 0
+function scrollChat() { nextTick(() => { if(answerBody.value) answerBody.value.scrollTop=answerBody.value.scrollHeight }) }
+function scrollAnswer(id:number) { nextTick(() => { const body=answerBody.value;const el=body?.querySelector<HTMLElement>('[data-turn="'+id+'"] .assistant-bubble');if(body&&el)body.scrollTop=Math.max(0,el.offsetTop-8) }) }
+function cleanText(value:string){return value.replace(/^#{1,6}\s+/gm,'').replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/^[-*_]{3,}\s*$/gm,'').trim()}
+function preview(value:string){const t=cleanText(value);if(t.length<=420)return t;const part=t.slice(0,420);const i=Math.max(part.lastIndexOf('。'),part.lastIndexOf('！'),part.lastIndexOf('？'),part.lastIndexOf('\n'));return (i>240?part.slice(0,i+1):part).trim()+'…'}
+function longAnswer(value:string){return cleanText(value).length>420}
+function showDetail(t:Turn){detail.value=t;nextTick(()=>{if(reader.value&&!reader.value.open)reader.value.showModal()})}
+function closeDetail(){reader.value?.close();detail.value=null}
 async function checkAI() {
   if (window.location.hostname !== 'simonai.pages.dev') return
   aiChecking.value = true
@@ -34,55 +45,41 @@ async function checkAI() {
   finally { aiChecking.value = false }
 }
 async function askAI() {
-  const question = query.value.trim()
-  if (aiBusy.value || aiChecking.value || question.length < 2) return
-  const version = ++aiVersion
-  aiAnswer.value = ''; aiError.value = ''; aiSources.value = []; aiQuestion.value = question; aiMode.value = ''
+  const question=query.value.trim()
+  if(aiBusy.value||aiChecking.value||question.length<2)return
+  const history=turns.value.filter(t=>t.mode==='ai').slice(-3).map(t=>({question:t.question,answer:t.answer.slice(0,900)}))
+  const localSources=results.value.map(t=>({title:t.title,url:t.path}))
+  const id=++serial,version=++aiVersion
+  turns.value.push({id,question,answer:'',mode:'pending',sources:[]})
+  if(turns.value.length>100)turns.value.shift()
+  query.value=''
+  const set=(answer:string,mode:Turn['mode'],sources:Source[]=[])=>{
+    const t=turns.value.find(t=>t.id===id);if(t){t.answer=answer;t.mode=mode;t.sources=sources}
+    scrollAnswer(id)
+  }
+  scrollChat()
   if (/^(你好|您好|哈喽|嗨|hello|hi)[！!。.\s]*$/i.test(question)) {
-    aiMode.value='local'
-    aiAnswer.value='你好，我是桔子哥。你可以问我 AI 模型怎么选、如何搭建共享知识库、怎样做市场调研或外贸获客。'
-    return
+    set('你好！我是桔子哥的 AI 助手。你可以告诉我想解决的问题、预算或者使用场景，我会帮你比较方案。','local');return
   }
-  if (!aiAvailable.value) {
-    aiMode.value='local'
-    aiAnswer.value='AI 问答目前尚未开放。可查看相关站内资料，不消耗模型额度。'
-    return
-  }
-  aiBusy.value = true
-  const controller = new AbortController()
-  aiController = controller
-  const timeout = setTimeout(() => controller.abort(), 105000)
-  try {
-    const response = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question}), signal:controller.signal})
-    const data = await response.json()
-    if(version !== aiVersion) return
-    if(!response.ok) {
-      aiError.value = data.error || 'AI 问答暂不可用'
-      if (aiOwner.value && data.diagnostic) {
-        const d=data.diagnostic
-        aiError.value += '（诊断：'+String(d.stage || 'unknown')+'；HTTP '+String(d.httpStatus ?? '未知')+'；业务码 '+String(d.businessCode ?? '未知')+'）'
-      }
-      return
-    }
-    aiMode.value = data.mode === 'ai' ? 'ai' : 'local'
-    aiAnswer.value = typeof data.answer === 'string' ? data.answer : '暂未得到回答'
-    aiSources.value = Array.isArray(data.sources) ? data.sources.filter((x: any) => typeof x.title === 'string' && typeof x.url === 'string' && /^\/(?:topics|tools|basics|scenarios)\//.test(x.url)) : []
-  } catch { if(version===aiVersion) aiError.value = '问答暂未完成，请稍后再试或使用站内搜索。' }
-  finally { clearTimeout(timeout); if(version===aiVersion) aiBusy.value = false }
+  if(!aiAvailable.value){set('AI 问答暂不可用，可以先查看相关站内资料。','local',localSources);return}
+  aiBusy.value=true
+  const controller=new AbortController();aiController=controller
+  const timeout=setTimeout(()=>controller.abort(),105000)
+  try{
+    const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history}),signal:controller.signal})
+    const data=await response.json()
+    if(version!==aiVersion)return
+    if(!response.ok){set(data.error||'AI 问答暂不可用','error',localSources);return}
+    const sources:Source[]=Array.isArray(data.sources)?data.sources.filter((x:any)=>typeof x.title==='string'&&typeof x.url==='string'&&/^\/(?:topics|tools|basics|scenarios)\//.test(x.url)):[]
+    set(typeof data.answer==='string'?data.answer:'暂未得到回答',data.mode==='ai'?'ai':'local',sources)
+  }catch{if(version===aiVersion)set('问答暂未完成，请稍后重试。','error',localSources)}
+  finally{clearTimeout(timeout);if(version===aiVersion)aiBusy.value=false}
 }
-function submitOnEnter(event: KeyboardEvent) {
-  if(event.isComposing) return
-  event.preventDefault()
-  void askAI()
-}
-function clearAI() {
-  ++aiVersion; aiController?.abort(); aiBusy.value=false; aiAnswer.value=''; aiError.value=''; aiSources.value=[]; aiQuestion.value=''; aiMode.value=''
-}
+function submitOnEnter(event:KeyboardEvent){if(event.isComposing)return;event.preventDefault();void askAI()}
+function clearAI(){++aiVersion;aiController?.abort();aiBusy.value=false;turns.value=[];query.value='';closeDetail()}
+function newChat(){if(aiBusy.value)return;clearAI();scrollChat()}
+function example(q:string){query.value=q;nextTick(()=>input.value?.focus())}
 
-const trigger = ref<HTMLButtonElement>()
-const input = ref<HTMLInputElement>()
-const answerBody = ref<HTMLDivElement>()
-watch(aiQuestion, () => nextTick(() => { if (answerBody.value) answerBody.value.scrollTop = 0 }))
 const entries = [
   {
     "title": "从零开始：7 天练习",
@@ -226,18 +223,18 @@ function save() {
   try { localStorage.setItem('garden-explorer-v1', JSON.stringify({ hidden: hidden.value, still: still.value })) } catch {}
 }
 function close(focus = false) {
-  open.value = false
+  closeDetail(); open.value = false
   if (focus) nextTick(() => trigger.value?.focus())
 }
 function toggle() {
   clearTimeout(scrollTimer); scrolling.value = false
   if (open.value) close(true)
-  else { open.value = true; nextTick(() => { if (window.matchMedia('(pointer: fine)').matches) input.value?.focus() }); void checkAI() }
+  else { open.value = true; nextTick(() => { if (window.matchMedia('(pointer: fine)').matches) input.value?.focus() }); void checkAI(); scrollChat() }
 }
 function hide() { close(); hidden.value = true; save() }
 function wake() { hidden.value = false; save(); nextTick(() => trigger.value?.focus()) }
 function toggleMotion() { still.value = !still.value; save() }
-function keydown(e: KeyboardEvent) { if (e.key === 'Escape' && open.value) close(true) }
+function keydown(e: KeyboardEvent) { if (e.key === 'Escape' && open.value && !reader.value?.open) close(true) }
 function fullSearch() {
   close()
   nextTick(() => {
@@ -279,7 +276,7 @@ onUnmounted(() => {
   window.removeEventListener('load', initialize)
 })
 watch([open, hidden, still], schedule)
-watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.value = false; clearTimeout(scrollTimer) })
+watch(() => route.path, () => { close(); scrolling.value = false; clearTimeout(scrollTimer) })
 </script>
 
 <template>
@@ -292,23 +289,33 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
             <div><strong>桔子哥 · AI Explorer</strong><small>知识研究与工具选型助手</small></div>
             <button class="close" type="button" aria-label="收起助手" @click="close(true)">×</button>
           </header>
-          <div ref="answerBody" class="panel-body">
-            <p v-if="!aiQuestion && !aiBusy" class="intro">有什么 AI 知识或工具选型问题？</p>
-            <div v-if="aiBusy || aiAnswer || aiError" class="ai-result" aria-live="polite">
-              <strong class="question-label">{{ aiQuestion }}</strong>
-              <small v-if="aiMode" class="notice">{{ aiMode === 'ai' ? 'AI 生成回答' : '本地提示 · 未调用模型' }}</small>
-              <p v-if="aiBusy">正在分析问题与相关资料…</p>
-              <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
-              <p v-else class="ai-text">{{ aiAnswer }}</p>
-              <details v-if="aiSources.length" class="reference-list">
-                <summary>参考资料（{{ aiSources.length }}）</summary>
-                <div class="results"><a v-for="source in aiSources" :key="source.url" :href="withBase(source.url)" @click="close()">{{ source.title }} <span aria-hidden="true">↗</span></a></div>
-              </details>
+          <div ref="answerBody" class="panel-body chat-body" role="log" aria-label="对话记录" aria-live="polite">
+            <div class="assistant-line">
+              <img class="chat-avatar" :src="mascot" alt="" />
+              <div class="assistant-bubble welcome">
+                <p>你好，我是桔子哥的 AI 助手。想弄懂 AI，还是选对工具、解决业务问题？告诉我你的场景和预算，我们一起找方案。</p>
+                <div v-if="!turns.length" class="examples"><span>不妨问我：</span>
+                  <button type="button" @click="example('个人AI知识库怎么选？')">个人AI知识库怎么选？</button>
+                  <button type="button" @click="example('如何用AI做市场调研？')">如何用AI做市场调研？</button>
+                </div>
+              </div>
             </div>
-            <div v-if="!aiBusy && (!aiAvailable || aiError) && results.length" class="reference-list">
-              <details><summary>相关站内文章（{{ results.length }}）</summary>
-                <div class="results"><a v-for="item in results" :key="item.path" :href="withBase(item.path)" @click="close()">{{ item.title }} <span aria-hidden="true">↗</span></a></div>
-              </details>
+            <div v-for="turn in turns" :key="turn.id" :data-turn="turn.id" class="chat-turn">
+              <div class="user-bubble">{{ turn.question }}</div>
+              <div class="assistant-line">
+                <img class="chat-avatar" :src="mascot" alt="" />
+                <div class="assistant-bubble" :class="{ 'is-error': turn.mode === 'error' }">
+                  <p v-if="turn.mode === 'pending'" class="thinking">正在思考…</p>
+                  <template v-else>
+                    <small v-if="turn.mode !== 'ai'" class="notice">{{ turn.mode === 'local' ? '本地提示' : '服务提示' }}</small>
+                    <p class="chat-text">{{ preview(turn.answer) }}</p>
+                    <button v-if="longAnswer(turn.answer)" type="button" class="read-more" @click="showDetail(turn)">阅读全文 ↗</button>
+                    <details v-if="turn.sources.length" class="reference-list"><summary>参考资料（{{ turn.sources.length }}）</summary>
+                      <div class="results"><a v-for="source in turn.sources" :key="source.url" :href="withBase(source.url)" @click="close()">{{ source.title }} <span aria-hidden="true">↗</span></a></div>
+                    </details>
+                  </template>
+                </div>
+              </div>
             </div>
           </div>
           <div class="composer">
@@ -317,20 +324,28 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
               <input id="explorer-query" ref="input" v-model="query" type="text" maxlength="300" aria-label="你的问题" placeholder="输入你的问题…" @keydown.enter="submitOnEnter" />
               <button type="button" class="ask-button" :disabled="aiBusy || aiChecking || query.trim().length < 2" @click="askAI">{{ aiBusy ? '分析中' : '发送' }}</button>
             </div>
-            <small class="notice privacy-note">{{ aiAvailable ? '问题由 MiniMax 等模型处理，请勿输入敏感信息。' : '本地检索，不上传关键词。' }}</small>
+            <small class="notice privacy-note">{{ aiAvailable ? '问题及近期对话由 MiniMax 等模型处理，勿输入敏感信息。' : '本地检索，不上传关键词。' }}</small>
           </div>
           <footer class="panel-footer">
-            <button type="button" @click="fullSearch">搜索</button>
+            <button type="button" :disabled="aiBusy" @click="newChat">新对话</button><button type="button" @click="fullSearch">搜索</button>
             <a :href="withBase('/feedback/')" @click="close()">反馈</a>
             <details class="settings"><summary>设置</summary>
               <div class="settings-body">
                 <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
                 <button type="button" @click="hide">隐藏助手</button>
-                <small class="notice">AI 问答主动提交后由 MiniMax 或已启用的备用模型处理，不实时联网。每个网络地址每日10次、间隔20秒。请勿输入隐私、密钥或企业机密。</small>
+                <small class="notice">AI 问答主动提交后由 MiniMax 或已启用的备用模型处理，不实时联网。每个网络地址每日25次、间隔20秒。对话仅保留在当前页面会话，最近3轮摘要随追问发送；刷新后清空。请勿输入隐私、密钥或企业机密。</small>
               </div>
             </details>
           </footer>
         </section>
+        <dialog ref="reader" class="answer-dialog" aria-labelledby="answer-reader-title" @close="detail=null" @click.self="closeDetail()">
+          <div v-if="detail" class="reader-shell">
+            <header><strong id="answer-reader-title">桔子哥 · 完整回答</strong><button type="button" class="close" aria-label="关闭完整回答" @click="closeDetail()">×</button></header>
+            <div class="reader-content"><h3>{{ detail.question }}</h3><p>{{ cleanText(detail.answer) }}</p>
+              <details v-if="detail.sources.length" class="reference-list"><summary>参考资料（{{ detail.sources.length }}）</summary><div class="results"><a v-for="source in detail.sources" :key="source.url" :href="withBase(source.url)" @click="close()">{{ source.title }} ↗</a></div></details>
+            </div>
+          </div>
+        </dialog>
         <button ref="trigger" class="launcher" type="button" :aria-expanded="open" aria-controls="explorer-panel" :aria-label="open ? '收起桔子哥助手' : '打开桔子哥助手'" @click="toggle">
           <img :src="mascot" alt="" width="69" height="132" :class="{ moving }" decoding="async" />
           <span>{{ open ? '收起' : '问桔子哥' }}</span>
@@ -386,4 +401,30 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
 .settings-body{display:grid;gap:8px;padding:8px 0}
 .settings-body button{text-align:left}
 @media(max-width:767px){.panel{width:min(370px,calc(100vw - 20px));max-height:min(560px,calc(100dvh - 110px))}.panel-body{padding:12px}.composer{padding:9px 12px 5px}.panel-footer{padding:6px 12px 8px}.panel-head{padding:10px 12px}}
+
+/* Conversational layout, with a separate accessible reader for long answers. */
+.panel{height:min(570px,calc(100dvh - 165px));max-height:calc(100dvh - 165px)}
+.chat-body{position:relative;background:#fafbf6;padding:14px;display:flex;flex-direction:column;gap:15px}
+.chat-turn{display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.assistant-line{display:flex;align-items:flex-start;gap:7px;flex-shrink:0;min-width:0}
+.chat-avatar{width:26px;height:33px;object-fit:contain;flex-shrink:0;margin-top:2px}
+.assistant-bubble{background:#fff;border:1px solid #e2e9df;border-radius:3px 12px 12px 12px;padding:10px 12px;min-width:0;max-width:calc(100% - 33px);overflow-wrap:anywhere;font-size:13px;line-height:1.7}
+.assistant-bubble p{margin:0;font-size:13px;line-height:1.75}
+.assistant-bubble .chat-text{white-space:pre-wrap}
+.assistant-bubble .notice{margin-bottom:5px}
+.user-bubble{align-self:flex-end;max-width:88%;background:#dcebd8;border-radius:12px 3px 12px 12px;padding:9px 12px;font-size:14px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.examples{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:9px;font-size:12px;color:#657267}
+.examples button,.read-more{color:#347d50;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:12px}
+.read-more{margin-top:8px;font-weight:600}
+.thinking{color:#657267}
+.is-error{background:#fff8ed}
+.panel-footer button:disabled{opacity:.5;cursor:not-allowed}
+.answer-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(720px,calc(100vw - 24px));max-height:min(82dvh,760px);padding:0;border:1px solid #dce2d3;border-radius:15px;background:#fffdf8;color:#35433a;box-shadow:0 16px 60px #1e302744;overflow:hidden}
+.answer-dialog::backdrop{background:#18251d55}
+.reader-shell{display:flex;flex-direction:column;max-height:min(82dvh,760px)}
+.reader-shell header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#f1f3e9;border-bottom:1px solid #e4e8dd;flex-shrink:0}
+.reader-content{padding:18px;overflow-y:auto;min-height:0;overscroll-behavior:contain;overflow-wrap:anywhere}
+.reader-content h3{font-size:17px;line-height:1.5;margin:0 0 14px}
+.reader-content p{white-space:pre-wrap;font-size:15px;line-height:1.8;margin:0}
+@media(max-width:767px){.panel{height:min(490px,calc(100dvh - 112px));max-height:calc(100dvh - 112px)}.chat-body{padding:10px;gap:12px}.reader-content{padding:14px}.reader-content p{font-size:14px}}
 </style>
