@@ -86,29 +86,38 @@ export async function onRequestPost({request,env}){
     const which=provider(settings,env)
     if(!which)return reply({error:'AI 问答暂未开放，请使用站内导览。'},503)
     const visitor=await identity(ip,day,settings.salt)
+    const allowFallback=which==='minimax' && settings.cf_free_confirmed===1 && !!env.AI
+    const reservation=allowFallback?2*MAX_OUTPUT:MAX_OUTPUT
     // One serialized SQLite write checks and reserves all quotas before any inference.
     const sql="INSERT INTO requests(id,day,visitor,created,reserved,status) SELECT ?,?,?,?,?,'pending' WHERE (SELECT enabled FROM settings WHERE id=1)=1 AND (SELECT count(*) FROM requests WHERE day=?) < (SELECT daily_requests FROM settings WHERE id=1) AND (SELECT coalesce(sum(coalesce(actual,reserved)),0) FROM requests WHERE day=?) + ? <= ? AND (SELECT count(*) FROM requests WHERE day=? AND visitor=?) < ? AND NOT EXISTS (SELECT 1 FROM requests WHERE day=? AND visitor=? AND (created>? OR (status='pending' AND created>?)))"
-    const result=await db.prepare(sql).bind(id,day,visitor,now,MAX_OUTPUT,day,day,MAX_OUTPUT,DAILY_OUTPUT,day,visitor,PER_IP,day,visitor,now-MIN_INTERVAL,now-120000).run()
+    const result=await db.prepare(sql).bind(id,day,visitor,now,reservation,day,day,reservation,DAILY_OUTPUT,day,visitor,PER_IP,day,visitor,now-MIN_INTERVAL,now-120000).run()
     if(result.meta?.changes!==1)return reply({error:'今日额度已用完、提问太频繁，或上一问仍在处理中。请稍后再试；站内阅读不受限制。'},429)
     // Retain only 7 days of pseudonymous usage records, never question text.
     const cutoff=new Date(now-7*86400000).toISOString().slice(0,10)
     await db.prepare('DELETE FROM requests WHERE day < ?').bind(cutoff).run()
-    let out
+    let out, firstReservation=0
     const messages=[{role:'system',content:system},{role:'user',content:user}]
-    try{out=await inference(which,env,messages)}
-    catch(err){
-      // Keep the reservation on every failure. No same-request retry: upstream usage may be unknown.
+    try {
+      try { out=await inference(which,env,messages) }
+      catch(err) {
+        // Only a definitive HTTP 429 may trigger the approved backup.
+        // Reserve both attempts before making either request; conservatively charge the first.
+        if(!allowFallback || err?.httpStatus!==429) throw err
+        firstReservation=MAX_OUTPUT
+        out=await inference('cloudflare',env,messages)
+      }
+    } catch {
       await db.prepare("UPDATE requests SET status='failed' WHERE id=?").bind(id).run()
       return reply({error:'模型暂时不可用或订阅额度已用完，请使用站内导览。'},503)
     }
     const used=out?.usage?.completion_tokens,prompt=out?.usage?.prompt_tokens
-    const actual=Number.isSafeInteger(used)&&used>=0?used:null
+    const actual=Number.isSafeInteger(used)&&used>=0?used+firstReservation:null
     const input=Number.isSafeInteger(prompt)&&prompt>=0?prompt:null
     // Unknown usage retains the entire reservation; do not refund failures.
     await db.prepare("UPDATE requests SET actual=?,prompt_tokens=?,status='done' WHERE id=?").bind(actual,input,id).run()
-    if(actual!==null&&actual>MAX_OUTPUT){await db.prepare('UPDATE settings SET enabled=0 WHERE id=1').run();return reply({error:'模型用量异常，AI 问答已暂停。'},503)}
+    if(actual!==null&&used>MAX_OUTPUT){await db.prepare('UPDATE settings SET enabled=0 WHERE id=1').run();return reply({error:'模型用量异常，AI 问答已暂停。'},503)}
     const text=out?.choices?.[0]?.message?.content??out?.response
     if(typeof text!=='string'||!text.trim())return reply({error:'模型没有返回可用答案，请使用站内导览。'},503)
-    return reply({answer:text.replace(/<think>[\s\S]*?<\/think>/gi,'').trim().slice(0,5000),sources:sources.map(({title,url})=>({title,url})),mode:'ai'})
+    return reply({answer:text.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'').trim().slice(0,5000),sources:sources.map(({title,url})=>({title,url})),mode:'ai'})
   }catch{return reply({error:'AI 问答暂不可用，请使用站内导览。'},503)}
 }
