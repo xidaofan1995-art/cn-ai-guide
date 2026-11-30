@@ -64,14 +64,14 @@ const updates = [
   <div class="garden-wrap garden-home">
     <section class="garden-hero" aria-labelledby="garden-hero-title">
       <div class="garden-hero-copy">
-        <p class="garden-eyebrow garden-rise"><span aria-hidden="true">✿</span> 桔子哥的 AI 实践笔记</p>
+        <p class="garden-eyebrow garden-rise"><span aria-hidden="true">✿</span> 桔子哥的 AI 知识花园</p>
         <h1 id="garden-hero-title" class="garden-rise garden-delay-1">
-          看懂 AI 全貌，<br class="garden-title-break">选对工具，<em>做成实事。<svg viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 Q60 1 100 5 T198 4" fill="none" stroke="#7fbf8e" stroke-width="3" stroke-linecap="round" /></svg></em>
+          从全局探索 AI，<br class="garden-title-break"><em>让决策更高效。<svg viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 Q60 1 100 5 T198 4" fill="none" stroke="#7fbf8e" stroke-width="3" stroke-linecap="round" /></svg></em>
         </h1>
-        <p class="garden-intro garden-rise garden-delay-1">从日常办公到制造出海，先用图表看全局，再用同题实测看差异。读完一篇，就能知道下一步该试什么。</p>
+        <p class="garden-intro garden-rise garden-delay-1">看了很多 AI 文章，却依然不知道工具怎么选、方案怎么定？<br><br>这里拒绝碎片化阅读，从全局视角探索 AI 知识、工具与实践。通过全景图表、横向对比和实战案例，帮助你建立系统认知，减少重复探索，提升决策效率。</p>
         <div class="garden-hero-actions garden-rise garden-delay-2">
-          <a class="garden-btn garden-btn-primary" :href="withBase('/topics/global-models.html')">看全球大模型全景</a>
-          <a class="garden-btn garden-btn-secondary" :href="withBase('/tools/trade-data.html')">看海关数据实测</a>
+          <a class="garden-btn garden-btn-primary" :href="withBase('/topics/')">探索 AI 知识全景</a>
+          <a class="garden-btn garden-btn-secondary" :href="withBase('/tools/')">发现工具与实践</a>
         </div>
       </div>
 
