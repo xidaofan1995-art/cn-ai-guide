@@ -81,6 +81,8 @@ function clearAI() {
 
 const trigger = ref<HTMLButtonElement>()
 const input = ref<HTMLInputElement>()
+const answerBody = ref<HTMLDivElement>()
+watch(aiQuestion, () => nextTick(() => { if (answerBody.value) answerBody.value.scrollTop = 0 }))
 const entries = [
   {
     "title": "从零开始：7 天练习",
@@ -290,7 +292,7 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
             <div><strong>桔子哥 · AI Explorer</strong><small>知识研究与工具选型助手</small></div>
             <button class="close" type="button" aria-label="收起助手" @click="close(true)">×</button>
           </header>
-          <div class="panel-body">
+          <div ref="answerBody" class="panel-body">
             <p v-if="!aiQuestion && !aiBusy" class="intro">有什么 AI 知识或工具选型问题？</p>
             <div v-if="aiBusy || aiAnswer || aiError" class="ai-result" aria-live="polite">
               <strong class="question-label">{{ aiQuestion }}</strong>
@@ -315,7 +317,7 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
               <input id="explorer-query" ref="input" v-model="query" type="text" maxlength="300" aria-label="你的问题" placeholder="输入你的问题…" @keydown.enter="submitOnEnter" />
               <button type="button" class="ask-button" :disabled="aiBusy || aiChecking || query.trim().length < 2" @click="askAI">{{ aiBusy ? '分析中' : '发送' }}</button>
             </div>
-            <small class="notice privacy-note">{{ aiAvailable ? 'AI 可能出错，请核对来源；勿输入敏感信息。' : '本地检索，不上传关键词。' }}</small>
+            <small class="notice privacy-note">{{ aiAvailable ? '问题由 MiniMax 等模型处理，请勿输入敏感信息。' : '本地检索，不上传关键词。' }}</small>
           </div>
           <footer class="panel-footer">
             <button type="button" @click="fullSearch">搜索</button>
