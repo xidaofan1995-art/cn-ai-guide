@@ -238,14 +238,14 @@ export async function onRequestPost({request,env,waitUntil}){
         out=await inference('cloudflare',env,messages)
       }
     } catch(err) {
-      await db.prepare("UPDATE requests SET status='failed' WHERE id=?").bind(id).run()
+      await db.prepare("UPDATE requests SET status='failed',duration_ms=? WHERE id=?").bind(Date.now()-now,id).run()
       return reply({error:'模型暂时不可用或订阅额度已用完，请使用站内导览。',...(owner?{diagnostic:safeDiagnostic(err)}:{})},503)
     }
     const used=out?.usage?.completion_tokens,prompt=out?.usage?.prompt_tokens
     const actual=Number.isSafeInteger(used)&&used>=0?used+firstReservation:null
     const input=Number.isSafeInteger(prompt)&&prompt>=0?prompt:null
     // Unknown usage retains the entire reservation; do not refund failures.
-    await db.prepare("UPDATE requests SET actual=?,prompt_tokens=?,status='done' WHERE id=?").bind(actual,input,id).run()
+    await db.prepare("UPDATE requests SET actual=?,prompt_tokens=?,duration_ms=?,status='done' WHERE id=?").bind(actual,input,Date.now()-now,id).run()
     if(actual!==null&&used>actualMax){await db.prepare('UPDATE settings SET enabled=0 WHERE id=1').run();return reply({error:'模型用量异常，AI 问答已暂停。'},503)}
     const text=out?.choices?.[0]?.message?.content??out?.response
     if(typeof text!=='string'||!text.trim())return reply({error:'模型没有返回可用答案，请使用站内导览。'},503)
