@@ -4,30 +4,85 @@ import { challenge,visitorVerified,visitorPost,archiveKey,deleteArchive } from '
 import { withBase } from 'vitepress'
 import messageData from './feedback-discussions.json'
 
+interface Reply {
+  author: string
+  owner?: boolean
+  body: string
+  createdAt: string
+  replies: Reply[]
+}
 interface Message {
   number: number
   preview: string
+  title: string
+  body: string
+  author: string
+  owner?: boolean
+  createdAt: string
+  replies: Reply[]
 }
 
-const messages = ref<Message[]>(messageData)
+function validMessages(entries: unknown): entries is Message[] {
+  return Array.isArray(entries) && entries.every(entry => entry && Number.isInteger(entry.number) && typeof entry.preview === 'string' && typeof entry.body === 'string' && typeof entry.title === 'string' && typeof entry.author === 'string' && Array.isArray(entry.replies))
+}
+const messages = ref<Message[]>(validMessages(messageData) ? messageData : [])
 const publicFeed = import.meta.env.VITE_FEEDBACK_FEED
-
-onMounted(async () => {
-  if (!publicFeed) return
-
-  try {
-    const response = await fetch(publicFeed, { signal: AbortSignal.timeout(8000) })
-    if (!response.ok) return
-    const entries: unknown = await response.json()
-    if (Array.isArray(entries)) {
-      messages.value = entries.filter((entry): entry is Message =>
-        entry && Number.isInteger(entry.number) && typeof entry.preview === 'string'
-      ).slice(0, 6)
-    }
-  } catch {
-    // The tree keeps its initial state if the public feed cannot be reached.
-  }
+const feedStatus = ref<'loading' | 'ready' | 'stale' | 'error'>('loading')
+const page = ref(1)
+const pageSize = 5
+const totalPages = computed(() => Math.max(1, Math.ceil(messages.value.length / pageSize)))
+const shownMessages = computed(() => messages.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const pageNumbers = computed(() => {
+  const n = totalPages.value
+  return Array.from(new Set([1, ...Array.from({length: 5}, (_, i) => page.value - 2 + i).filter(p => p >= 1 && p <= n), n])).sort((a,b)=>a-b)
 })
+const listHeading = ref<HTMLElement>()
+const expanded = ref<number[]>([])
+const selected = ref<number | null>(null)
+function dateLabel(value: string) {
+  return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : ''
+}
+function replyCount(message: Message) {
+  return message.replies.reduce((sum, reply) => sum + 1 + (reply.replies?.length || 0), 0)
+}
+function toggleReplies(number: number) {
+  expanded.value = expanded.value.includes(number) ? expanded.value.filter(n => n !== number) : [...expanded.value, number]
+}
+async function goPage(value: number) {
+  page.value = Math.max(1, Math.min(totalPages.value, value))
+  selected.value = null
+  await nextTick()
+  listHeading.value?.scrollIntoView({block:'start'})
+}
+async function openMessage(number: number) {
+  const index = messages.value.findIndex(message => message.number === number)
+  if (index < 0) return
+  page.value = Math.floor(index / pageSize) + 1
+  selected.value = number
+  if (!expanded.value.includes(number)) expanded.value.push(number)
+  await nextTick()
+  document.getElementById('feedback-message-' + number)?.scrollIntoView({block:'start', behavior:'smooth'})
+}
+async function loadMessages() {
+  feedStatus.value = 'loading'
+  const sources = [...new Set([publicFeed, 'https://xidaofan1995-art.github.io/cn-ai-guide/feedback-discussions.json', withBase('/feedback-discussions.json')].filter(Boolean))]
+  for (const source of sources) {
+    try {
+      const response = await fetch(source, { signal: AbortSignal.timeout(5000), cache: 'no-cache' })
+      if (!response.ok) continue
+      const entries: unknown = await response.json()
+      if (!validMessages(entries)) continue
+      // A bundled empty placeholder on the Cloudflare build is not proof of no messages.
+      if (source === withBase('/feedback-discussions.json') && !entries.length && location.hostname !== 'xidaofan1995-art.github.io') continue
+      messages.value = entries
+      page.value = Math.min(page.value, totalPages.value)
+      feedStatus.value = 'ready'
+      return
+    } catch { /* Try the next public source. */ }
+  }
+  feedStatus.value = messages.value.length ? 'stale' : 'error'
+}
+onMounted(loadMessages)
 const discussions = 'https://github.com/xidaofan1995-art/cn-ai-guide/discussions'
 const composeDialog = ref<HTMLDialogElement>()
 const privateBody=ref('')
@@ -80,17 +135,16 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
       <img class="feedback-tree-art" :src="withBase('/images/feedback-tree.webp')" alt="" width="1200" height="800" fetchpriority="high">
 
       <component
-        :is="bottle.message ? 'a' : 'button'"
+        is="button"
         v-for="(bottle, index) in bottles"
         :key="index"
         class="feedback-bottle"
         :class="{ 'feedback-bottle-filled': bottle.message, 'feedback-bottle-wide-only': bottle.wideOnly }"
         :style="bottle.style"
-        :href="bottle.message ? discussions + '/' + bottle.message.number : undefined"
-        :type="bottle.message ? undefined : 'button'"
+        type="button"
         :aria-haspopup="bottle.message ? undefined : 'dialog'"
         :aria-label="bottle.message ? '读留言：' + bottle.message.preview : '空瓶 ' + (index + 1) + '，写留言'"
-        @click="bottle.message ? undefined : composeDialog?.showModal()"
+        @click="bottle.message ? openMessage(bottle.message.number) : composeDialog?.showModal()"
       >
         <span class="feedback-bottle-hanging" aria-hidden="true">
           <span class="feedback-bottle-cork"></span>
@@ -105,9 +159,47 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
 
     <div class="guide-feedback-actions">
       <button type="button" class="guide-feedback-write" @click="composeDialog?.showModal()">挂一条留言</button>
-      <a :href="discussions">浏览留言与回复 <span aria-hidden="true">↗</span></a>
     </div>
-    <p class="guide-feedback-access">公开留言需要 GitHub 账号；私密建议无需账号，仅站长可见。</p>
+    <p class="guide-feedback-access">公开留言需 GitHub 账号；私密建议无需账号。</p>
+
+    <section class="feedback-list" aria-labelledby="feedback-list-title">
+      <div class="feedback-list-heading">
+        <h2 id="feedback-list-title" ref="listHeading">全部留言 <span v-if="feedStatus === 'ready' || messages.length">（{{ messages.length }}）</span></h2>
+        <span>最新发布</span>
+      </div>
+      <p v-if="feedStatus === 'loading'" role="status" class="feedback-list-state">正在加载留言…</p>
+      <p v-if="feedStatus === 'stale'" role="status" class="feedback-list-state">暂时无法更新，以下为最近一次同步的留言。</p>
+      <div v-if="feedStatus === 'error'" class="feedback-list-state" role="status">留言暂时无法加载。<button type="button" @click="loadMessages">重试</button></div>
+      <p v-if="feedStatus === 'ready' && !messages.length" class="feedback-list-state">还没有公开留言，欢迎留下第一条。</p>
+      <article v-for="message in shownMessages" :id="'feedback-message-' + message.number" :key="message.number" class="feedback-entry" :class="{ 'feedback-selected': selected === message.number }">
+        <div class="feedback-entry-meta"><span class="feedback-avatar" aria-hidden="true">{{ message.author.slice(0,1).toUpperCase() }}</span><strong>{{ message.author }}</strong><span v-if="message.owner" class="feedback-owner">站长</span><time :datetime="message.createdAt">{{ dateLabel(message.createdAt) }}</time></div>
+        <h3>{{ message.title }}</h3>
+        <p class="feedback-entry-body">{{ message.body }}</p>
+        <div class="feedback-entry-actions">
+          <button v-if="replyCount(message)" type="button" :aria-expanded="expanded.includes(message.number)" @click="toggleReplies(message.number)">{{ expanded.includes(message.number) ? '收起回复' : '查看回复' }}（{{ replyCount(message) }}）</button>
+          <span v-else>暂无回复</span>
+          <a :href="discussions + '/' + message.number" target="_blank" rel="noopener noreferrer">参与讨论 ↗</a>
+        </div>
+        <div v-if="expanded.includes(message.number) && message.replies.length" class="feedback-replies">
+          <div v-for="(reply, i) in message.replies" :key="i" class="feedback-reply">
+            <div class="feedback-reply-meta"><strong>{{ reply.author }}</strong><span v-if="reply.owner" class="feedback-owner">站长</span><time :datetime="reply.createdAt">{{ dateLabel(reply.createdAt) }}</time></div>
+            <p>{{ reply.body }}</p>
+            <div v-for="(nested, j) in reply.replies" :key="j" class="feedback-reply feedback-nested">
+              <div class="feedback-reply-meta"><strong>{{ nested.author }}</strong><span v-if="nested.owner" class="feedback-owner">站长</span><time :datetime="nested.createdAt">{{ dateLabel(nested.createdAt) }}</time></div>
+              <p>{{ nested.body }}</p>
+            </div>
+          </div>
+        </div>
+      </article>
+      <nav v-if="totalPages > 1" class="feedback-pagination" aria-label="留言分页">
+        <button type="button" :disabled="page === 1" @click="goPage(page - 1)">上一页</button>
+        <template v-for="(p, i) in pageNumbers" :key="p">
+          <span v-if="i > 0 && p > pageNumbers[i - 1] + 1">…</span>
+          <button type="button" :aria-current="page === p ? 'page' : undefined" @click="goPage(p)">{{ p }}</button>
+        </template>
+        <button type="button" :disabled="page === totalPages" @click="goPage(page + 1)">下一页</button>
+      </nav>
+    </section>
 
     <dialog ref="composeDialog" class="feedback-compose" aria-labelledby="feedback-compose-title" @close="stopVerify?.();verifyNeeded=false">
       <form method="dialog">
@@ -141,7 +233,7 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
 
 .feedback-tree-stage {
   position: relative;
-  width: min(100%, 860px);
+  width: min(100%, 580px);
   aspect-ratio: 3 / 2;
   margin: 3px auto -14px;
 }
@@ -315,7 +407,8 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
 
 @media (max-width: 560px) {
   .feedback-tree-stage {
-    aspect-ratio: 1.04;
+    width: min(100%, 315px);
+    aspect-ratio: 1.12;
     margin-bottom: -5px;
   }
 
@@ -335,4 +428,29 @@ const bottles = computed(() => positions.map(([x, y, mobileX, mobileY], index) =
   }
 }
 .private-feedback{border-top:1px solid #dce6d8;margin-top:16px;padding-top:12px;font-size:13px;display:grid;gap:8px}.private-feedback textarea{width:100%;padding:9px;border:1px solid #ccd8c9;border-radius:8px;background:#fff;color:#344b39}.private-feedback label{display:flex;gap:6px;align-items:start}.private-feedback input{accent-color:#347d50}.private-feedback button:disabled{opacity:.5;cursor:not-allowed}.feedback-compose{max-height:85dvh;overflow-y:auto}
+
+.feedback-list{max-width:720px;margin:26px auto 0;text-align:left;border-top:1px solid var(--vp-c-divider)}
+.feedback-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.vp-doc .feedback-list-heading h2{font-size:22px;margin:0;padding:0;border:0;scroll-margin-top:90px}
+.feedback-list-heading>span,.feedback-list-state,.feedback-entry-meta time,.feedback-reply-meta time,.feedback-entry-actions{color:var(--vp-c-text-2);font-size:13px}
+.feedback-entry{border-top:1px solid var(--vp-c-divider);padding:17px 0;scroll-margin-top:90px;overflow-wrap:anywhere}
+.feedback-selected{background:var(--vp-c-bg-soft);border-radius:8px;padding-inline:10px}
+.feedback-entry-meta,.feedback-reply-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.feedback-entry-meta time,.feedback-reply-meta time{margin-left:auto}
+.feedback-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e6efe3;color:#365b3c;font-weight:600}
+.feedback-owner{color:#467249;background:#e7f0e4;border-radius:4px;padding:0 5px;font-size:11px}
+.vp-doc .feedback-entry h3{font-size:16px;line-height:1.5;margin:8px 0 5px}
+.vp-doc .feedback-entry-body,.vp-doc .feedback-reply p{white-space:pre-wrap;font-size:14px;line-height:1.7;margin:6px 0 10px}
+.feedback-entry-actions{display:flex;gap:16px;align-items:center}
+.feedback-entry-actions button,.feedback-list-state button{color:var(--vp-c-brand-1);min-height:36px}
+.feedback-entry-actions a{font-size:12px;font-weight:400}
+.feedback-replies{background:var(--vp-c-bg-soft);padding:4px 12px;border-radius:8px;margin-top:6px}
+.feedback-reply{padding:10px 0}
+.feedback-reply+.feedback-reply{border-top:1px solid var(--vp-c-divider)}
+.feedback-nested{margin-left:12px;padding-left:10px;border-left:2px solid var(--vp-c-divider)}
+.feedback-pagination{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:16px 0 4px}
+.feedback-pagination button{min-width:34px;min-height:36px;padding:4px 8px;border:1px solid var(--vp-c-divider);border-radius:6px;font-size:13px}
+.feedback-pagination button[aria-current="page"]{background:var(--garden-orange);border-color:var(--garden-orange);font-weight:600}
+.feedback-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){.feedback-list{margin-top:20px}.vp-doc .feedback-list-heading h2{font-size:20px}}
 </style>
