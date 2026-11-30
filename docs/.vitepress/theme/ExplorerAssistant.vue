@@ -278,7 +278,7 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
             </div>
             <p v-else class="empty">暂未匹配到精选内容，可使用全站搜索或留言板。</p>
             <div class="actions"><button type="button" @click="fullSearch">全站搜索</button><a :href="withBase('/feedback/')">提建议 / 联系站长</a></div>
-            <small class="notice">{{ aiAvailable ? "只有主动提交 AI 回答时才会向 Cloudflare AI 服务发送问题；请勿输入隐私、密钥或企业机密。回答仅供参考，不实时联网，可能不准确。" : "当前可使用本地站内导览；关键词搜索不会上传。" }}</small>
+            <small class="notice">{{ aiAvailable ? "只有主动提交 AI 回答时才会向当前启用的 MiniMax 或 Cloudflare AI 服务发送问题；请勿输入隐私、密钥或企业机密。回答仅供参考，不实时联网，可能不准确。" : "当前可使用本地站内导览；关键词搜索不会上传。" }}</small>
           </div>
           <footer class="panel-footer">
             <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
