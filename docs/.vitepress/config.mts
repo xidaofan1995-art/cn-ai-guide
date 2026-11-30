@@ -252,6 +252,17 @@ export default defineConfig({
     ['link', { rel: 'preload', as: 'font', type: 'font/woff2', href: `${base}fonts/noto-serif-sc.woff2`, crossorigin: 'anonymous' }]
   ],
   lastUpdated: true,
+  // Stable page-specific garden themes, also available during SSR and SPA navigation.
+  transformPageData(pageData) {
+    const section = pageData.relativePath.split('/')[0]
+    if (!section || section.endsWith('.md')) return
+    const theme = ['basics', 'start', 'models', 'compare', 'guides'].includes(section) ? 'seedling'
+      : ['topics', 'news'].includes(section) ? 'canopy'
+      : ['tools', 'scenarios', 'prompts'].includes(section) ? 'harvest'
+      : section === 'about' ? 'orange'
+      : section === 'feedback' ? 'message' : 'canopy'
+    pageData.frontmatter.pageClass = [pageData.frontmatter.pageClass, 'garden-section-' + theme].filter(Boolean).join(' ')
+  },
   themeConfig: {
     nav: [
       { text: 'AI 基础', link: '/basics/', activeMatch: '^/(basics|start|models|compare|guides)/' },
