@@ -948,13 +948,15 @@
 /* Photographic flower washes: locally hosted CC0 flower heads, never standalone icons.
    Source credits: public/images/garden-flowers/SOURCES.md. */
 :root{
+ --garden-wash-fern:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%20200%22%3E%3Cg%20opacity%3D%220.2%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23799b74%22%20stroke-width%3D%221.6%22%3E%3Cpath%20d%3D%22M228%20200Q156%2091%2099%2012M205%20178Q120%20140%2032%20115M214%20182Q211%20108%20223%2039%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(105%2024)%20rotate(-30)%20scale(0.42)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(108%2028)%20rotate(105)%20scale(0.42)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(120%2045)%20rotate(-30)%20scale(0.46499999999999997)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(123%2049)%20rotate(105)%20scale(0.46499999999999997)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(135%2066)%20rotate(-30)%20scale(0.51)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(138%2070)%20rotate(105)%20scale(0.51)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150%2087)%20rotate(-30)%20scale(0.5549999999999999)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(153%2091)%20rotate(105)%20scale(0.5549999999999999)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(165%20108)%20rotate(-30)%20scale(0.6)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(168%20112)%20rotate(105)%20scale(0.6)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(180%20129)%20rotate(-30)%20scale(0.645)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(183%20133)%20rotate(105)%20scale(0.645)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(195%20150)%20rotate(-30)%20scale(0.69)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(198%20154)%20rotate(105)%20scale(0.69)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(44%20120)%20rotate(60)%20scale(0.42)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(71%20130)%20rotate(60)%20scale(0.47)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(98%20140)%20rotate(60)%20scale(0.52)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(125%20150)%20rotate(60)%20scale(0.5700000000000001)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(152%20160)%20rotate(60)%20scale(0.62)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(218%20105)%20rotate(-10)%20scale(0.52)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(217%20134)%20rotate(95)%20scale(0.6)%22%3E%3Cpath%20d%3D%22M0%200C-18%20-4%20-30%20-24%20-19%20-43C2%20-37%2013%20-15%200%200Z%22%20fill%3D%22%2398af89%22%2F%3E%3Cpath%20d%3D%22M0%200Q-10%20-19%20-19%20-39%22%20fill%3D%22none%22%20stroke%3D%22%23839a79%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
  --garden-photo-daisy:url('/images/garden-flowers/daisy-cluster.webp');
  --garden-photo-meadow:url('/images/garden-flowers/daisy-meadow.webp');
  --garden-photo-mixed:url('/images/garden-flowers/daisy-cosmos.webp');
 }
-.garden-section-seedling,.garden-section-orange{--garden-flower-primary:var(--garden-photo-daisy);--garden-flower-secondary:var(--garden-photo-meadow)}
-.garden-section-canopy{--garden-flower-primary:var(--garden-photo-meadow);--garden-flower-secondary:var(--garden-photo-daisy)}
-.garden-section-harvest{--garden-flower-primary:var(--garden-photo-mixed);--garden-flower-secondary:var(--garden-photo-meadow)}
+.garden-section-seedling{--garden-flower-primary:var(--garden-wash-fern);--garden-flower-secondary:var(--garden-photo-meadow)}
+.garden-section-orange{--garden-flower-primary:var(--garden-photo-daisy);--garden-flower-secondary:var(--garden-wash-fern)}
+.garden-section-canopy{--garden-flower-primary:var(--garden-wash-fern);--garden-flower-secondary:var(--garden-photo-daisy)}
+.garden-section-harvest{--garden-flower-primary:var(--garden-photo-mixed);--garden-flower-secondary:var(--garden-wash-fern)}
 .garden-section-message{--garden-flower-primary:var(--garden-photo-daisy);--garden-flower-secondary:var(--garden-photo-meadow)}
 .VPDoc{
  position:relative;isolation:isolate;
@@ -964,15 +966,16 @@
  content:"";position:absolute;z-index:-1;pointer-events:none;top:0;right:0;
  width:min(330px,78%);aspect-ratio:480/340;
  background:var(--garden-flower-primary,var(--garden-photo-daisy)) right top / contain no-repeat;
- opacity:.32;
+ opacity:.24;
 }
+.garden-section-seedling .VPDoc::before,.garden-section-canopy .VPDoc::before{opacity:.8}
 .VPSidebar{background:linear-gradient(155deg,#f3f8ef 0,#fafcf9 200px,#fff 520px);border-right-color:#e5ece2}
 .VPSidebar .VPSidebarItem.level-0 > .item > .text{color:#344b39}
 .VPSidebar .VPSidebarItem.is-active > .item > .link > .text{color:var(--vp-c-brand-1);font-weight:650}
 .VPDoc .vp-doc h1{padding-bottom:14px;background:linear-gradient(90deg,#83b58a,#cfe2ca) left bottom / 54px 3px no-repeat}
 .VPDoc .vp-doc h2{border-top-color:#e4ece1}
-.VPDoc .vp-doc h2:nth-of-type(4n+3){position:relative;isolation:isolate}
-.VPDoc .vp-doc h2:nth-of-type(4n+3)::after{
+.VPDoc .vp-doc h2:nth-of-type(6){position:relative;isolation:isolate}
+.VPDoc .vp-doc h2:nth-of-type(6)::after{
  content:"";position:absolute;z-index:-1;pointer-events:none;right:0;top:0;width:118px;height:65px;
  background:var(--garden-flower-secondary,var(--garden-photo-meadow)) right center / contain no-repeat;opacity:.22
 }
@@ -987,7 +990,7 @@
  content:"";position:absolute;z-index:-1;pointer-events:none;bottom:0;right:0;
  width:185px;height:130px;background:var(--garden-flower-secondary,var(--garden-photo-meadow)) right bottom / contain no-repeat;opacity:.17;
 }
-.guide-feedback-page .VPDoc::before{width:min(200px,50%);opacity:.19}
+.guide-feedback-page .VPDoc::before{display:none}
 .guide-feedback-page .VPDoc .vp-doc::after{display:none}
 /* Natural flower heads decorate existing home surfaces, leaving badges and layout untouched. */
 .garden-cell .garden-leaf{display:none}
@@ -996,25 +999,27 @@
  content:"";position:absolute;z-index:-1;pointer-events:none;right:0;bottom:0;
  width:132px;height:97px;background:var(--garden-flower,var(--garden-photo-daisy)) right bottom / contain no-repeat;opacity:.32;
 }
-.garden-cell-basics{--garden-flower:var(--garden-photo-meadow)}
-.garden-cell-tests{--garden-flower:var(--garden-photo-daisy)}
-.garden-cell-office{--garden-flower:var(--garden-photo-daisy)}
+.garden-cell-basics{--garden-flower:var(--garden-wash-fern)}
+.garden-cell-basics::before{width:122px;height:102px;opacity:.9}
 .garden-cell-export{--garden-flower:var(--garden-photo-mixed)}
-.garden-legend{--garden-flower:var(--garden-photo-meadow);overflow:hidden}
-.garden-legend::before{width:230px;height:162px;opacity:.26}
+.garden-cell-export::before{width:105px;height:78px;opacity:.25}
+/* Keep two cards and the already illustrated maturity module intentionally plain. */
+.garden-cell-tests::before,.garden-cell-office::before,.garden-legend::before{content:none;display:none;background:none}
+.garden-legend{overflow:hidden}
 .garden-path{--garden-flower:var(--garden-photo-daisy)}
 .garden-path::before{width:170px;height:120px;opacity:.18}
-.garden-footer::before{right:auto;left:0;width:180px;height:126px;opacity:.14;transform:scaleX(-1)}
+.garden-footer::before{content:none;display:none;background:none}
 @media(max-width:767px){
  .VPDoc{background-size:240px 160px,auto;background-position:right top,center}
- .VPDoc::before{width:min(240px,62%);opacity:.30}
+ .VPDoc::before{width:min(225px,60%);opacity:.24}
+ .garden-section-seedling .VPDoc::before,.garden-section-canopy .VPDoc::before{opacity:.8}
  .VPDoc .vp-doc h1{padding-bottom:12px;background-size:42px 3px}
- .VPDoc .vp-doc h2:nth-of-type(4n+3)::after{width:94px;height:54px}
+ .VPDoc .vp-doc h2:nth-of-type(6)::after{width:94px;height:54px}
  .VPDoc .vp-doc::after{width:145px;height:102px}
- .guide-feedback-page .VPDoc::before{width:min(155px,45%);opacity:.18}
+ .guide-feedback-page .VPDoc::before{display:none}
  .guide-feedback-page .guide-feedback-access{max-width:calc(100% - 52px);margin-inline:auto}
- .garden-cell::before{width:118px;height:84px}
- .garden-legend::before{width:195px;height:138px;opacity:.25}
+ .garden-cell-basics::before{width:100px;height:84px}
+ .garden-cell-export::before{width:92px;height:68px}
 }
 @media print{
  .VPDoc,.VPSidebar,.VPDoc .vp-doc,.VPDoc .vp-doc :is(h1,h2,blockquote),.VPDoc .VPDocFooter .pager-link,.garden-footer{background:none}
