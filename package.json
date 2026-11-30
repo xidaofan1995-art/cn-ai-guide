@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "docs:dev": "vitepress dev docs",
-    "docs:build": "node scripts/build-explorer-knowledge.mjs && vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:build": "npm run test:site && node scripts/build-explorer-knowledge.mjs && vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "test:site": "node scripts/check-site.mjs"
   },
   "devDependencies": {
     "vitepress": "^1.6.0"
