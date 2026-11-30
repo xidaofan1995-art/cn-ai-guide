@@ -63,14 +63,46 @@ async function inference(which,env,messages){
   return out
 }
 function hostOK(request){return new URL(request.url).hostname===HOST}
+// A single-use, expiring owner diagnostic. No caller-supplied prompt or model.
+function probeNonce(request){
+  const nonce=new URL(request.url).searchParams.get('check')
+  return nonce && /^[a-f0-9]{48}$/.test(nonce)?nonce:null
+}
+async function ownerProbe(request,env,nonce){
+  const db=env.EXPLORER_DB
+  const row=await db.prepare('SELECT state,expires,result FROM owner_probe WHERE id=1 AND nonce=? AND expires>unixepoch()').bind(nonce).first()
+  if(!row)return reply({error:'自检链接无效或已过期。'},404)
+  if(request.method==='GET'){
+    if(row.state!=='ready')return reply({state:row.state,result:row.result?JSON.parse(row.result):null})
+    return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桔子哥 · 站长自检</title><body style="font:16px system-ui;margin:32px;line-height:1.7;color:#344b39"><h1>MiniMax 接入自检</h1><p>仅执行一次固定的简短测试，验证订阅 Key 与模型接口；不开放公众问答，不显示密钥。</p><form method="post" action="/api/ask?check='+nonce+'"><button style="background:#347d50;color:white;border:0;border-radius:8px;padding:12px 20px;font-size:16px">运行一次自检</button></form></body></html>',{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}})
+  }
+  if(request.headers.get('origin')!=='https://'+HOST)return reply({error:'请从本站自检页面提交。'},403)
+  if(row.state!=='ready')return reply({state:row.state,result:row.result?JSON.parse(row.result):null},409)
+  if(typeof env.MINIMAX_SUBSCRIPTION_KEY!=='string'||!env.MINIMAX_SUBSCRIPTION_KEY.startsWith('sk-cp-'))return reply({error:'生产环境订阅 Key 尚未生效或类型不正确。'},503)
+  const lock=await db.prepare("UPDATE owner_probe SET state='running' WHERE id=1 AND nonce=? AND state='ready' AND expires>unixepoch()").bind(nonce).run()
+  if(lock.meta?.changes!==1)return reply({error:'自检已使用。'},409)
+  let result
+  try{
+    const out=await inference('minimax',env,[{role:'system',content:'只回答：桔子哥连接成功。不要展开。'},{role:'user',content:'请返回简短的连接测试结果。'}])
+    const answer=out?.choices?.[0]?.message?.content
+    const visible=typeof answer==='string'?answer.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'').trim():''
+    result={ok:!!visible,model:typeof out?.model==='string'?out.model:'MiniMax-M3.1-Flash-Preview',inputTokens:Number.isSafeInteger(out?.usage?.prompt_tokens)?out.usage.prompt_tokens:null,outputTokens:Number.isSafeInteger(out?.usage?.completion_tokens)?out.usage.completion_tokens:null,answer:visible.slice(0,120)}
+  }catch(err){result={ok:false,httpStatus:Number.isInteger(err?.httpStatus)?err.httpStatus:null,message:'模型请求未成功。未重试，也未启用备用付费服务。'}}
+  await db.prepare("UPDATE owner_probe SET state=?,result=? WHERE id=1 AND nonce=?").bind(result.ok?'success':'failed',JSON.stringify(result),nonce).run()
+  return reply(result,result.ok?200:502)
+}
 export async function onRequestGet({request,env}){
   if(!hostOK(request))return reply({available:false},404)
   if(!env.EXPLORER_DB)return reply({available:false},503)
+  const nonce=probeNonce(request)
+  if(nonce){try{return await ownerProbe(request,env,nonce)}catch{return reply({error:'自检暂不可用。'},503)}}
   try{const row=await env.EXPLORER_DB.prepare('SELECT enabled,daily_requests,minimax_approved,cf_free_confirmed FROM settings WHERE id=1').first();return reply({available:row?.enabled===1&&!!provider(row,env),dailyOutputLimit:DAILY_OUTPUT,dailyRequests:row?.daily_requests||0,perIp:PER_IP,maxOutput:MAX_OUTPUT})}catch{return reply({available:false},503)}
 }
 export async function onRequestPost({request,env}){
   if(!hostOK(request)||request.headers.get('origin')!=='https://'+HOST)return reply({error:'仅支持本站访问。'},403)
   if(!env.EXPLORER_DB)return reply({error:'AI 服务暂不可用，请使用下方站内导览。'},503)
+  const nonce=probeNonce(request)
+  if(nonce){try{return await ownerProbe(request,env,nonce)}catch{return reply({error:'自检暂不可用。'},503)}}
   let q;try{q=await readQuestion(request)}catch{return reply({error:'请输入2–300字的有效问题。'},400)}
   const ip=request.headers.get('CF-Connecting-IP')
   if(!ip)return reply({error:'无法确认请求来源。'},403)
