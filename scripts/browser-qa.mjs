@@ -28,16 +28,21 @@ try {
          const heading=await page.locator('.VPDoc .vp-doc h1').first().evaluate(el=>({image:getComputedStyle(el).backgroundImage,padding:parseFloat(getComputedStyle(el).paddingRight)}))
          assert.doesNotMatch(heading.image,/data:image\/svg\+xml/,'standalone heading illustration should be removed')
          assert.ok(heading.padding<30,'heading should not reserve illustration space')
-         const shell=await page.locator('.VPDoc').first().evaluate(el=>getComputedStyle(el,'::before').backgroundImage)
-         assert.match(shell,/garden-flowers\/daisy-.*\.webp/,'missing photographic page background')
+         const shell=await page.locator('.VPDoc').first().evaluate(el=>({image:getComputedStyle(el,'::before').backgroundImage,display:getComputedStyle(el,'::before').display}))
+         if(path==='/feedback/')assert.equal(shell.display,'none','message tree should not compete with extra flowers')
+         else assert.match(shell.image,/garden-flowers\/daisy-.*\.webp|data:image\/svg\+xml/,'missing restrained page accent')
          if(path!=='/feedback/'){
            const body=await page.locator('.VPDoc .vp-doc').first().evaluate(el=>getComputedStyle(el,'::after').backgroundImage)
-           assert.match(body,/garden-flowers\/daisy-.*\.webp/,'missing photographic article accent')
+           assert.match(body,/garden-flowers\/daisy-.*\.webp|data:image\/svg\+xml/,'missing restrained closing accent')
          }
        }
        if(path==='/'){
-         for(const selector of ['.garden-cell-basics','.garden-cell-tests','.garden-cell-office','.garden-cell-export','.garden-legend']){
-           assert.match(await page.locator(selector).evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/garden-flowers\/daisy-.*\.webp/,'missing photographic home background: '+selector)
+         const fern=await page.locator('.garden-cell-basics').evaluate(el=>getComputedStyle(el,'::before').backgroundImage)
+         assert.match(fern,/data:image\/svg\+xml/,'missing fern watermark')
+         const flower=await page.locator('.garden-cell-export').evaluate(el=>getComputedStyle(el,'::before').backgroundImage)
+         assert.match(flower,/garden-flowers\/daisy-cosmos\.webp/,'missing floral accent')
+         for(const selector of ['.garden-cell-tests','.garden-cell-office','.garden-legend']){
+           assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el,'::before').display),'none','keep this surface undecorated: '+selector)
          }
        }
        if(path==='/feedback/')await page.getByRole('button',{name:'挂一条留言',exact:true}).waitFor()
