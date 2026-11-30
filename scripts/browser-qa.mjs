@@ -8,10 +8,10 @@ const pages=['/','/basics/','/topics/','/tools/','/feedback/','/about/','/topics
 const browser=await chromium.launch({headless:true})
 const failures=[]
 try {
- for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+ for(const viewport of [{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:1440,height:900}]){
    const context=await browser.newContext({viewport,isMobile:viewport.width<500,deviceScaleFactor:1,hasTouch:viewport.width<500})
    const page=await context.newPage()
-   for(const path of pages){
+   for(const path of viewport.width<=360?['/']:pages){
      const errors=[]
      const onError=e=>errors.push(e.message)
      page.on('pageerror',onError)
@@ -48,10 +48,18 @@ try {
        if(path==='/'){
          const map=page.locator('.garden-ai-map')
          assert.equal(await map.count(),1,'one ecosystem map inside homepage banner')
-         assert.equal(await map.locator('a.garden-ai-item').count(),12,'twelve representative tool and practice entries')
+         assert.equal(await map.locator('a.garden-ai-item').count(),20,'twenty representative tool and practice entries')
+         assert.equal(await map.locator('.garden-ai-layer').count(),5,'five ecosystem dimensions')
+         assert.equal(await map.getByText('数据库',{exact:true}).count(),1,'database category is explicit')
          const box=await map.boundingBox()
          assert.ok(box && box.x>=0 && box.x+box.width<=viewport.width+2,'ecosystem map fits viewport')
-         assert.equal(await map.locator('svg.garden-ai-icon').count(),0,'no standalone oversized logos')
+         if(viewport.width<=920){
+           assert.ok(box.height<=viewport.height*.6+2,'ecosystem map exceeds 60% mobile viewport: '+box.height)
+           const actions=await page.locator('.garden-hero-actions').boundingBox()
+           assert.ok(actions && actions.y>=box.y+box.height-1,'mobile CTAs should follow the ecosystem map')
+           const overflow=await map.evaluate(el=>el.scrollWidth>el.clientWidth+2)
+           assert.equal(overflow,false,'ecosystem map horizontal overflow')
+         }
        }
        if(path==='/about/'){
          const details=page.locator('details.privacy-details')
