@@ -8,6 +8,40 @@ import { maturity, type Maturity } from './maturity'
 
 const { Layout } = DefaultTheme
 const { frontmatter, page, site } = useData()
+const coreByAppendix: Record<string, string> = {
+  "models/index.md": "/topics/global-models.html",
+  "models/overview.md": "/topics/global-models.html",
+  "models/quick-pick.md": "/topics/global-models.html",
+  "models/deepseek.md": "/topics/global-models.html",
+  "models/qwen.md": "/topics/global-models.html",
+  "models/deepseek-self-test.md": "/topics/global-models.html",
+  "models/doubao.md": "/topics/global-models.html",
+  "compare/index.md": "/topics/global-models.html",
+  "compare/weekly-report.md": "/topics/global-models.html",
+  "topics/model-experiment.md": "/topics/global-models.html",
+  "topics/mcp-explained.md": "/basics/concepts.html",
+  "topics/rag-explained.md": "/tools/obsidian-agent-knowledge.html",
+  "topics/personal-rag.md": "/tools/obsidian-agent-knowledge.html",
+  "topics/mobile-desktop.md": "/topics/multi-agent-workflow.html",
+  "topics/workflow-roi.md": "/topics/multi-agent-workflow.html",
+  "guides/data-security.md": "/topics/ai-data-privacy.html",
+  "guides/data-redline.md": "/topics/ai-data-privacy.html",
+  "basics/verify-answers.md": "/topics/chart-quality.html",
+  "scenarios/data-verify.md": "/topics/chart-quality.html",
+  "topics/hardware-supply-chain.md": "/topics/hardware-development.html",
+  "topics/hardware-startup.md": "/topics/hardware-development.html",
+  "topics/eink-market-research.md": "/topics/overseas-product-selection.html",
+  "topics/precision-parts-outreach.md": "/topics/overseas-lead-workflow.html",
+  "topics/export-channels.md": "/topics/overseas-lead-workflow.html",
+  "topics/customer-due-diligence.md": "/topics/overseas-lead-workflow.html",
+  "topics/export-content.md": "/topics/overseas-lead-workflow.html",
+  "topics/export-compliance.md": "/topics/overseas-lead-workflow.html",
+  "scenarios/writing.md": "/scenarios/",
+  "scenarios/slides.md": "/scenarios/",
+  "scenarios/weekly-report.md": "/scenarios/",
+  "scenarios/excel.md": "/scenarios/"
+}
+const coreArticle = computed(() => coreByAppendix[page.value.relativePath])
 const updatedFormatter = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
   year: 'numeric',
@@ -46,6 +80,7 @@ const stage = computed(() => {
       <a class="garden-nav-cta" :href="withBase('/start/')">从零开始 <span aria-hidden="true">→</span></a>
     </template>
     <template #doc-before>
+      <p v-if="coreArticle" style="font-size:13px;line-height:1.6;color:var(--vp-c-text-2);margin:0 0 12px">配套参考与历史记录 · <a :href="withBase(coreArticle)" style="color:var(--vp-c-brand-1);text-decoration:underline">优先阅读完整决策指南 →</a></p>
       <div v-if="stage" class="garden-doc-stage">
         <GrowthBadge :stage="stage" meter />
       </div>
