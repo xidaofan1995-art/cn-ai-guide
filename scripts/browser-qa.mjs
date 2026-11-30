@@ -21,9 +21,18 @@ try {
        await page.locator('h1').first().waitFor({state:'visible',timeout:5000})
        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+3)
        assert.equal(overflow,false,'horizontal page overflow')
-       if(path!=='/'&&path!=='/feedback/'){
+       if(path!=='/'){
+         const section=path.split('/')[1]
+         const theme=['basics','start','models','compare','guides'].includes(section)?'seedling':['tools','scenarios','prompts'].includes(section)?'harvest':section==='about'?'orange':section==='feedback'?'message':'canopy'
+         assert.equal(await page.locator('.garden-section-'+theme).count(),1,'missing section-specific theme')
          const image=await page.locator('.VPDoc .vp-doc h1').first().evaluate(el=>getComputedStyle(el).backgroundImage)
-         assert.match(image,/data:image\/svg\+xml/,'missing botanical heading accent')
+         if(path!=='/feedback/')assert.match(image,/data:image\/svg\+xml/,'missing botanical heading accent')
+         const footer=await page.locator('.VPDoc .vp-doc').first().evaluate(el=>getComputedStyle(el,'::after').backgroundImage)
+         assert.match(footer,/data:image\/svg\+xml/,'missing botanical closing accent')
+         if(path!=='/feedback/'){
+           const h2=page.locator('.VPDoc .vp-doc h2').first()
+           if(await h2.count())assert.match(await h2.evaluate(el=>getComputedStyle(el).backgroundImage),/data:image\/svg\+xml/,'missing section botanical accent')
+         }
        }
        if(path==='/feedback/')await page.getByRole('button',{name:'挂一条留言',exact:true}).waitFor()
        const broken=await page.locator('img').evaluateAll(imgs=>imgs.filter(i=>i.complete&&i.naturalWidth===0&&i.getAttribute('src')).map(i=>i.src))
