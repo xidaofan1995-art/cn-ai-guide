@@ -51,7 +51,7 @@ async function askAI() {
   aiBusy.value = true
   const controller = new AbortController()
   aiController = controller
-  const timeout = setTimeout(() => controller.abort(), 60000)
+  const timeout = setTimeout(() => controller.abort(), 105000)
   try {
     const response = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question}), signal:controller.signal})
     const data = await response.json()
@@ -292,18 +292,18 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
             <button class="close" type="button" aria-label="收起助手" @click="close(true)">×</button>
           </header>
           <div class="panel-body">
-            <p>有什么 AI 知识或工具选型问题？我帮你理解全局，找到适合的方案。</p>
+            <p>有什么 AI 知识或工具选型问题？我会结合知识全景、方案比较和实际条件，帮助你做出选择。</p>
             <small class="notice service-status" aria-live="polite">{{ aiChecking ? '正在检查服务…' : aiAvailable ? (aiOwner ? '站长私有 AI 问答 · 已连接' : 'AI 问答已开放') : 'AI 问答暂未开放 · 站内导览可用' }}</small>
             <label class="search-label" for="explorer-query">你的问题</label>
             <input id="explorer-query" ref="input" v-model="query" type="text" maxlength="300" placeholder="例如：个人知识库怎么选？" @keydown.enter="submitOnEnter" />
             <div class="ai-controls">
               <button type="button" class="ask-button" :disabled="aiBusy || aiChecking || query.trim().length < 2" @click="askAI">{{ aiBusy ? '正在研究…' : '发送问题' }}</button>
-              <small v-if="aiAvailable">每个网络地址每天最多10次 · 间隔20秒</small>
+              <small v-if="aiAvailable">每天最多10次 · 间隔20秒 · 深度问答</small>
             </div>
             <div v-if="aiBusy || aiAnswer || aiError" class="ai-result" aria-live="polite">
               <strong>{{ aiQuestion }}</strong>
               <small v-if="aiMode" class="notice">{{ aiMode === 'ai' ? 'AI 生成回答' : '本地提示 · 未调用模型' }}</small>
-              <p v-if="aiBusy">正在根据公开站内知识整理回答…</p>
+              <p v-if="aiBusy">正在综合站内资料、比较方案与适用条件…</p>
               <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
               <p v-else class="ai-text">{{ aiAnswer }}</p>
               <div v-if="aiSources.length" class="results">
@@ -317,7 +317,7 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
             </div>
             <p v-else class="empty">暂未匹配到精选内容，可使用全站搜索或留言板。</p>
             <div class="actions"><button type="button" @click="fullSearch">全站搜索</button><a :href="withBase('/feedback/')">提建议 / 联系站长</a></div>
-            <small class="notice">{{ aiAvailable ? "主动提交 AI 问答时，问题将发送给当前启用的 MiniMax 或 Cloudflare 模型；请勿输入隐私、密钥或企业机密。回答不实时联网，可能不准确。" : "当前只有本地导览与快捷问候，不会上传关键词。" }}</small>
+            <small class="notice">{{ aiAvailable ? "主动提交 AI 问答时，问题将发送给当前启用的 MiniMax 或 Cloudflare 模型；请勿输入隐私、密钥或企业机密。回答结合站内资料及通用知识，不实时联网，请核对事实与来源。" : "当前只有本地导览与快捷问候，不会上传关键词。" }}</small>
           </div>
           <footer class="panel-footer">
             <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
