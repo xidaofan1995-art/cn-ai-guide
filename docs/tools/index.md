@@ -6,7 +6,15 @@ description: 用真实任务实测国内外 AI 工具，记录原始产出、人
 
 从真实任务出发，选择适合的工具，并通过实测、业务案例和可复用模板验证结果。先固定输入和验收标准，再判断哪些环节需要人工检查。
 
-[工具实测](#已发布) · [实战案例](../scenarios/index.md) · [提示词与模板](../prompts/index.md)
+| 你想解决的问题 | 优先阅读 |
+| --- | --- |
+| 怎样发现产品机会？ | [AI市场研究与产品选品](../topics/overseas-product-selection.md) |
+| 怎样把硬件从机会做到上市？ | [智能硬件开发与产业链](../topics/hardware-development.md) |
+| 怎样找到海外客户？ | [AI外贸获客全景](../topics/overseas-lead-workflow.md) |
+| 免费海关数据够不够用？ | [海关数据选型实查](./trade-data.md) |
+| 怎样完成日常办公工作？ | [AI办公生产力全景](../scenarios/index.md) |
+
+[提示词与模板](../prompts/index.md) · [实测方法](./method.md)
 
 ## 已发布
 
