@@ -45,7 +45,7 @@ async function askAI() {
   }
   if (!aiAvailable.value) {
     aiMode.value='local'
-    aiAnswer.value='AI 问答目前尚未开放。下方是与问题相关的站内资料，可先查看原文；不会消耗模型额度。'
+    aiAnswer.value='AI 问答目前尚未开放。可查看相关站内资料，不消耗模型额度。'
     return
   }
   aiBusy.value = true
@@ -67,7 +67,7 @@ async function askAI() {
     aiMode.value = data.mode === 'ai' ? 'ai' : 'local'
     aiAnswer.value = typeof data.answer === 'string' ? data.answer : '暂未得到回答'
     aiSources.value = Array.isArray(data.sources) ? data.sources.filter((x: any) => typeof x.title === 'string' && typeof x.url === 'string' && /^\/(?:topics|tools|basics|scenarios)\//.test(x.url)) : []
-  } catch { if(version===aiVersion) aiError.value = '问答暂未完成，请使用下方知识入口。' }
+  } catch { if(version===aiVersion) aiError.value = '问答暂未完成，请稍后再试或使用站内搜索。' }
   finally { clearTimeout(timeout); if(version===aiVersion) aiBusy.value = false }
 }
 function submitOnEnter(event: KeyboardEvent) {
@@ -183,17 +183,16 @@ const entries = [
     "tags": "摄像头 安防 录像"
   }
 ]
-const shortcuts = [entries[2], entries[5], entries[10], entries[14], entries[16]]
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
-  if (!q) return shortcuts
+  if (!q) return []
   const words = q.split(/[\s，。！？、,!?]+/).filter(Boolean)
   return entries.map(e => {
     const corpus = (e.title + ' ' + e.tags).toLowerCase()
     const score = words.reduce((n, w) => n + (corpus.includes(w) ? 5 : 0), 0)
       + (q.length > 2 ? e.tags.split(' ').reduce((n, w) => n + (w.length > 1 && q.includes(w.toLowerCase()) ? 2 : 0), 0) : 0)
     return { ...e, score }
-  }).filter(e => e.score > 0).sort((a, b) => b.score - a.score).slice(0, 5)
+  }).filter(e => e.score > 0).sort((a, b) => b.score - a.score).slice(0, 3)
 })
 let timer: ReturnType<typeof setTimeout> | undefined
 let endTimer: ReturnType<typeof setTimeout> | undefined
@@ -231,7 +230,7 @@ function close(focus = false) {
 function toggle() {
   clearTimeout(scrollTimer); scrolling.value = false
   if (open.value) close(true)
-  else { open.value = true; nextTick(() => input.value?.focus()); void checkAI() }
+  else { open.value = true; nextTick(() => { if (window.matchMedia('(pointer: fine)').matches) input.value?.focus() }); void checkAI() }
 }
 function hide() { close(); hidden.value = true; save() }
 function wake() { hidden.value = false; save(); nextTick(() => trigger.value?.focus()) }
@@ -292,36 +291,42 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
             <button class="close" type="button" aria-label="收起助手" @click="close(true)">×</button>
           </header>
           <div class="panel-body">
-            <p>有什么 AI 知识或工具选型问题？我会结合知识全景、方案比较和实际条件，帮助你做出选择。</p>
-            <small class="notice service-status" aria-live="polite">{{ aiChecking ? '正在检查服务…' : aiAvailable ? (aiOwner ? '站长私有 AI 问答 · 已连接' : 'AI 问答已开放') : 'AI 问答暂未开放 · 站内导览可用' }}</small>
-            <label class="search-label" for="explorer-query">你的问题</label>
-            <input id="explorer-query" ref="input" v-model="query" type="text" maxlength="300" placeholder="例如：个人知识库怎么选？" @keydown.enter="submitOnEnter" />
-            <div class="ai-controls">
-              <button type="button" class="ask-button" :disabled="aiBusy || aiChecking || query.trim().length < 2" @click="askAI">{{ aiBusy ? '正在研究…' : '发送问题' }}</button>
-              <small v-if="aiAvailable">每天最多10次 · 间隔20秒 · 深度问答</small>
-            </div>
+            <p v-if="!aiQuestion && !aiBusy" class="intro">有什么 AI 知识或工具选型问题？</p>
             <div v-if="aiBusy || aiAnswer || aiError" class="ai-result" aria-live="polite">
-              <strong>{{ aiQuestion }}</strong>
+              <strong class="question-label">{{ aiQuestion }}</strong>
               <small v-if="aiMode" class="notice">{{ aiMode === 'ai' ? 'AI 生成回答' : '本地提示 · 未调用模型' }}</small>
-              <p v-if="aiBusy">正在综合站内资料、比较方案与适用条件…</p>
+              <p v-if="aiBusy">正在分析问题与相关资料…</p>
               <p v-else-if="aiError" class="ai-error">{{ aiError }}</p>
               <p v-else class="ai-text">{{ aiAnswer }}</p>
-              <div v-if="aiSources.length" class="results">
-                <small class="section-label">检索参考（请打开原文核对）</small>
-                <a v-for="source in aiSources" :key="source.url" :href="withBase(source.url)" @click="close()">{{ source.title }} <span aria-hidden="true">→</span></a>
-              </div>
+              <details v-if="aiSources.length" class="reference-list">
+                <summary>参考资料（{{ aiSources.length }}）</summary>
+                <div class="results"><a v-for="source in aiSources" :key="source.url" :href="withBase(source.url)" @click="close()">{{ source.title }} <span aria-hidden="true">↗</span></a></div>
+              </details>
             </div>
-            <small class="section-label">{{ query.trim() ? '相关站内文章（独立检索）' : '你可以从这些问题开始' }}</small>
-            <div v-if="results.length" class="results">
-              <a v-for="item in results" :key="item.path" :href="withBase(item.path)" @click="close()">{{ item.title }} <span aria-hidden="true">→</span></a>
+            <div v-if="!aiBusy && (!aiAvailable || aiError) && results.length" class="reference-list">
+              <details><summary>相关站内文章（{{ results.length }}）</summary>
+                <div class="results"><a v-for="item in results" :key="item.path" :href="withBase(item.path)" @click="close()">{{ item.title }} <span aria-hidden="true">↗</span></a></div>
+              </details>
             </div>
-            <p v-else class="empty">暂未匹配到精选内容，可使用全站搜索或留言板。</p>
-            <div class="actions"><button type="button" @click="fullSearch">全站搜索</button><a :href="withBase('/feedback/')">提建议 / 联系站长</a></div>
-            <small class="notice">{{ aiAvailable ? "主动提交 AI 问答时，问题将发送给当前启用的 MiniMax 或 Cloudflare 模型；请勿输入隐私、密钥或企业机密。回答结合站内资料及通用知识，不实时联网，请核对事实与来源。" : "当前只有本地导览与快捷问候，不会上传关键词。" }}</small>
+          </div>
+          <div class="composer">
+            <small v-if="aiChecking || !aiAvailable || aiOwner" class="notice service-status" aria-live="polite">{{ aiChecking ? '正在检查服务…' : aiAvailable ? '站长私有问答' : 'AI 暂未开放 · 站内导览可用' }}</small>
+            <div class="composer-row">
+              <input id="explorer-query" ref="input" v-model="query" type="text" maxlength="300" aria-label="你的问题" placeholder="输入你的问题…" @keydown.enter="submitOnEnter" />
+              <button type="button" class="ask-button" :disabled="aiBusy || aiChecking || query.trim().length < 2" @click="askAI">{{ aiBusy ? '分析中' : '发送' }}</button>
+            </div>
+            <small class="notice privacy-note">{{ aiAvailable ? 'AI 可能出错，请核对来源；勿输入敏感信息。' : '本地检索，不上传关键词。' }}</small>
           </div>
           <footer class="panel-footer">
-            <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
-            <button type="button" @click="hide">隐藏助手</button>
+            <button type="button" @click="fullSearch">搜索</button>
+            <a :href="withBase('/feedback/')" @click="close()">反馈</a>
+            <details class="settings"><summary>设置</summary>
+              <div class="settings-body">
+                <button type="button" @click="toggleMotion">{{ still ? '恢复动作' : '暂停动作' }}</button>
+                <button type="button" @click="hide">隐藏助手</button>
+                <small class="notice">AI 问答主动提交后由 MiniMax 或已启用的备用模型处理，不实时联网。每个网络地址每日10次、间隔20秒。请勿输入隐私、密钥或企业机密。</small>
+              </div>
+            </details>
           </footer>
         </section>
         <button ref="trigger" class="launcher" type="button" :aria-expanded="open" aria-controls="explorer-panel" :aria-label="open ? '收起桔子哥助手' : '打开桔子哥助手'" @click="toggle">
@@ -354,4 +359,29 @@ watch(() => route.path, () => { close(); clearAI(); query.value = ''; scrolling.
 .section-label{margin:12px 0 5px}.results{display:grid;gap:5px}.results a{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e4e8dc;border-radius:7px;font-size:13px;background:white;color:#3c5740;text-decoration:none}.results a:hover{background:#eef3e9}.actions{display:flex;gap:13px;flex-wrap:wrap;margin:14px 0 10px;font-size:12px;color:#456748}.actions button,.actions a{color:inherit;text-decoration:underline;cursor:pointer}.panel-footer{display:flex;gap:16px;padding:9px 16px;border-top:1px solid #e4e8dd;font-size:12px;color:#657267}.panel-footer button,.wake{cursor:pointer}
 @media(max-width:767px){.explorer{right:max(8px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:35}.launcher img{height:60px}.launcher span{font-size:10px;padding:3px 7px}.panel{width:min(340px,calc(100vw - 20px));max-height:min(510px,calc(100dvh - 110px))}.panel-body{padding:12px}.panel-head{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.moving{animation:none}}
+
+/* Compact answer-first panel: one composer, no default recommendation cards. */
+.panel{display:flex;flex-direction:column;width:400px;max-height:min(640px,calc(100dvh - 165px));overflow:hidden}
+.panel-head{flex:0 0 auto;padding:11px 14px}
+.panel-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;flex:1 1 auto}
+.panel-body .intro{margin:0;color:#526951;font-size:13px}
+.ai-result{margin:0;padding:0;background:transparent;border:0;border-radius:0}
+.ai-result .question-label{font-size:14px;margin-bottom:4px;line-height:1.5}
+.ai-result .notice{margin-bottom:9px}
+.ai-result .ai-text{font-size:14px;line-height:1.72;margin:0}
+.composer{flex:0 0 auto;padding:10px 14px 6px;border-top:1px solid #e4e8dd;background:#fffdf8}
+.composer-row{display:flex;align-items:stretch;gap:7px}
+.composer-row input{flex:1;min-width:0;width:100%;box-sizing:border-box;background:#fff;border:1px solid #cbd5c5;border-radius:9px;padding:9px 10px;font-size:16px;color:#35433a;line-height:1.5}
+.composer-row .ask-button{flex-shrink:0;min-width:54px;padding:8px 11px}
+.privacy-note{font-size:10px;margin-top:6px}
+.reference-list{margin-top:12px;font-size:12px;color:#456748}
+.reference-list summary,.settings summary{cursor:pointer;list-style:revert}
+.reference-list .results{margin-top:6px}
+.reference-list .results a{border:0;border-bottom:1px solid #e4e8dd;border-radius:0;background:transparent;padding:6px 0;font-size:12px}
+.panel-footer{flex:0 0 auto;align-items:baseline;padding:6px 14px 9px;border-top:0;gap:16px;font-size:11px}
+.panel-footer a{color:inherit;text-decoration:none}
+.settings{margin-left:auto;max-width:70%}
+.settings-body{display:grid;gap:8px;padding:8px 0}
+.settings-body button{text-align:left}
+@media(max-width:767px){.panel{width:min(370px,calc(100vw - 20px));max-height:min(560px,calc(100dvh - 110px))}.panel-body{padding:12px}.composer{padding:9px 12px 5px}.panel-footer{padding:6px 12px 8px}.panel-head{padding:10px 12px}}
 </style>
