@@ -1026,45 +1026,53 @@
  .VPDoc::before,.VPDoc .vp-doc::after,.VPDoc .vp-doc h2::after,.garden-cell::before,.garden-legend::before,.garden-path::before,.garden-footer::before{display:none}
 }
 
-/* Compact ecosystem illustration within the existing hero, not an additional section. */
-.garden-hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);row-gap:26px}
-.garden-nursery{grid-column:1/-1;min-width:0}
+
+/* Five-dimension AI ecosystem: compact and readable, with a hard mobile height budget. */
+.garden-hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"copy map" "actions map" "nursery nursery";row-gap:20px}
+.garden-hero-copy{grid-area:copy;align-self:end;min-width:0}
+.garden-hero-actions{grid-area:actions;align-self:start}
+.garden-intro{margin-bottom:0}
+.garden-intro-value{display:block;margin-top:10px}
+.garden-nursery{grid-area:nursery;min-width:0}
 .garden-nursery .garden-plot{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"basics tests office export";grid-template-rows:minmax(116px,auto)}
-.garden-ai-map{min-width:0;margin:0;padding:19px 18px 14px;border:1px solid #e0e8dd;border-radius:18px;background:radial-gradient(ellipse at 95% 0%,#e8f1e5a6,transparent 60%),#fff;box-shadow:0 4px 16px #39543b08}
-.garden-ai-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:13px;border-bottom:1px solid #e6ece3;margin:0 0 12px}
-.garden-ai-caption strong{font:600 16px/1.5 var(--garden-serif);color:var(--vp-c-text-1)}
+.garden-ai-map{grid-area:map;min-width:0;margin:0;padding:15px 16px 10px;border:1px solid #e0e8dd;border-radius:16px;background:radial-gradient(ellipse at 95% 0%,#e8f1e570,transparent 60%),#fff;box-shadow:0 4px 16px #39543b08;align-self:center}
+.garden-ai-caption{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 5px;padding-bottom:7px;border-bottom:1px solid #e5ece2}
+.garden-ai-caption strong{font:600 16px/1.4 var(--garden-serif);color:var(--vp-c-text-1)}
 .garden-ai-caption>span{font-size:11px;color:var(--vp-c-text-2);white-space:nowrap}
-.garden-ai-layer-row{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:8px}
-.garden-ai-layer-label{font-size:11px;line-height:1.5;color:#536951;font-weight:600}
-.garden-ai-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.garden-ai-item{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:8px;padding:5px 1px;color:#425047;line-height:1.35;font-size:10px;text-align:center;white-space:nowrap;transition:background .15s}
+.garden-ai-layer+.garden-ai-layer{border-top:1px solid #edf1eb}
+.garden-ai-layer-row{display:grid;grid-template-columns:53px minmax(0,1fr);align-items:center;gap:6px;padding:3px 0}
+.garden-ai-layer-label{font-size:11px;line-height:1.4;color:#536951;font-weight:600}
+.garden-ai-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.garden-ai-item{min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:6px;padding:3px 0;color:#425047;line-height:1.25;font-size:11px;text-align:center;white-space:normal;overflow-wrap:anywhere;transition:background .15s}
 .garden-ai-item:hover,.garden-ai-item:focus-visible{background:#eaf2e7;color:var(--vp-c-brand-1)}
-.garden-ai-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:#fff;border:1px solid #e8ede5}
-.garden-ai-icon svg{width:19px;height:19px;display:block}
-.garden-ai-connector{display:flex;align-items:center;justify-content:center;gap:8px;height:18px;color:#96ad90;margin-left:62px}
-.garden-ai-connector span{height:1px;width:18%;background:linear-gradient(90deg,transparent,#d8e5d5,transparent)}
-.garden-ai-connector svg{height:11px;width:11px}
-.garden-ai-note{margin:12px 0 0;text-align:center;font-size:10px;color:#6a7669;line-height:1.5}
+.garden-ai-icon{display:grid;place-items:center;width:24px;height:24px;flex:none}
+.garden-ai-icon svg{width:21px;height:21px;display:block}
+.garden-ai-note{margin:6px 0 0;text-align:center;font-size:11px;color:#6a7669;line-height:1.4}
+.garden-ai-note a{color:var(--vp-c-brand-1)}
 .vp-doc .privacy-details{border:1px solid #e1e9df;border-radius:10px;padding:10px 14px;background:#f8faf7;margin:14px 0}
 .vp-doc .privacy-details summary{font-size:14px;font-weight:600;color:var(--vp-c-brand-1);cursor:pointer;padding:4px 0}
 .vp-doc .privacy-details p,.vp-doc .privacy-details li{font-size:14px;line-height:1.8}
 @media(max-width:920px){
- .garden-hero{grid-template-columns:minmax(0,1fr);row-gap:22px}
- .garden-ai-map{padding:14px 12px 11px}
- .garden-ai-caption{padding-bottom:8px;margin-bottom:8px}
- .garden-ai-caption strong{font-size:15px}
- .garden-ai-layer-row{grid-template-columns:48px minmax(0,1fr);gap:5px}
- .garden-ai-connector{margin-left:53px;height:12px}
- .garden-ai-item{padding:2px 0;gap:3px}
- .garden-ai-icon{width:28px;height:28px}
- .garden-ai-icon svg{width:17px;height:17px}
- .garden-ai-note{margin-top:7px}
+ .garden-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "map" "actions" "nursery";row-gap:16px;padding-top:26px}
+ .garden-hero h1{margin-bottom:14px}
+ .garden-intro{font-size:14px;line-height:1.7}
+ .garden-intro-value{margin-top:7px}
+ .garden-ai-map{box-sizing:border-box;max-height:60vh;max-height:60svh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:thin;padding:10px 10px 8px;border-radius:13px}
+ .garden-ai-caption{margin-bottom:3px;padding-bottom:6px}
+ .garden-ai-caption strong{font-size:14px}
+ .garden-ai-caption>span{font-size:10px}
+ .garden-ai-layer-row{grid-template-columns:44px minmax(0,1fr);gap:4px;padding:1px 0}
+ .garden-ai-layer-label{font-size:10px}
+ .garden-ai-item{min-height:44px;font-size:10px;gap:2px;padding:2px 0}
+ .garden-ai-icon{width:21px;height:21px}
+ .garden-ai-icon svg{width:19px;height:19px}
+ .garden-ai-note{font-size:10px;margin-top:5px}
  .garden-nursery .garden-plot{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"basics tests" "office export";grid-template-rows:auto auto}
 }
 @media(max-width:350px){
- .garden-ai-layer-row{grid-template-columns:1fr;gap:4px}
- .garden-ai-layer-label{text-align:center}
- .garden-ai-connector{margin-left:0}
+ .garden-ai-map{padding:8px 6px 6px}
+ .garden-ai-layer-row{grid-template-columns:38px minmax(0,1fr);gap:3px}
  .garden-ai-caption>span{display:none}
+ .garden-ai-item{font-size:9.5px}
  .garden-nursery .garden-plot{grid-template-columns:1fr;grid-template-areas:"basics" "tests" "office" "export";grid-template-rows:auto}
 }
