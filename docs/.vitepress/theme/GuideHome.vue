@@ -69,14 +69,16 @@ const updates = [
         <h1 id="garden-hero-title" class="garden-rise garden-delay-1">
           从全局探索 AI，<br class="garden-title-break"><em>让决策更高效。<svg viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 Q60 1 100 5 T198 4" fill="none" stroke="#7fbf8e" stroke-width="3" stroke-linecap="round" /></svg></em>
         </h1>
-        <p class="garden-intro garden-rise garden-delay-1">看了很多 AI 文章，却依然不知道工具怎么选、方案怎么定？<br><br>这里拒绝碎片化阅读，从全局视角探索 AI 知识、工具与实践。通过全景图表、横向对比和实战案例，帮助你建立系统认知，减少重复探索，提升决策效率。</p>
-        <div class="garden-hero-actions garden-rise garden-delay-2">
-          <a class="garden-btn garden-btn-primary" :href="withBase('/topics/')">探索 AI 知识全景</a>
-          <a class="garden-btn garden-btn-secondary" :href="withBase('/tools/')">发现工具与实践</a>
-        </div>
+        <p class="garden-intro garden-rise garden-delay-1">看了很多 AI 文章，却依然不知道工具怎么选、方案怎么定？<br><span class="garden-intro-value">拒绝碎片化阅读，用全景图表、工具对比与实战案例，系统探索 AI，减少重复探索，提升决策效率。</span></p>
+
       </div>
 
       <GardenAIMap class="garden-rise garden-delay-2" />
+
+      <div class="garden-hero-actions garden-rise garden-delay-2">
+        <a class="garden-btn garden-btn-primary" :href="withBase('/topics/')">探索 AI 知识全景</a>
+        <a class="garden-btn garden-btn-secondary" :href="withBase('/tools/')">发现工具与实践</a>
+      </div>
 
       <div class="garden-nursery garden-rise garden-delay-2" aria-label="栏目入口">
         <div class="garden-plot">
