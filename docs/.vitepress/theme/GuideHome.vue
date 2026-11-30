@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import GrowthBadge from './GrowthBadge.vue'
+import GardenAIMap from './GardenAIMap.vue'
 import { maturity, type Maturity } from './maturity'
 
 const filters = [
@@ -74,6 +75,8 @@ const updates = [
           <a class="garden-btn garden-btn-secondary" :href="withBase('/tools/')">发现工具与实践</a>
         </div>
       </div>
+
+      <GardenAIMap class="garden-rise garden-delay-2" />
 
       <div class="garden-nursery garden-rise garden-delay-2" aria-label="栏目入口">
         <div class="garden-plot">
