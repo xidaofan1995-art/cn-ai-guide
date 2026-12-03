@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据 4 级红绿灯与脱敏前后对照｜桔子哥的AI探索 A07</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--red-soft); color: var(--red); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--red); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+
+    .tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .tier { padding: 14px; border-radius: 14px; border: 1px solid var(--divider); background: #FFFFFF; display: flex; flex-direction: column; gap: 7px; }
+    .tier--1 { border-top: 3px solid var(--brand); }
+    .tier--2 { border-top: 3px solid var(--blue); }
+    .tier--3 { border-top: 3px solid var(--orange); }
+    .tier--4 { border-top: 3px solid var(--red); background: linear-gradient(180deg, rgba(253, 241, 240, 0.45) 0%, #FFFFFF 36%); }
+    .t-pill { align-self: flex-start; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .tier--1 .t-pill { background: var(--brand-soft); color: var(--brand); }
+    .tier--2 .t-pill { background: var(--blue-soft); color: var(--blue); }
+    .tier--3 .t-pill { background: var(--orange-soft); color: #B45919; }
+    .tier--4 .t-pill { background: var(--red-soft); color: var(--red); }
+    .tier h3 { margin: 0; font-family: var(--font-serif); font-size: 0.94rem; font-weight: 600; }
+    .tier p { margin: 0; font-size: 0.77rem; color: var(--text-2); line-height: 1.5; }
+    .allow { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--divider); font-size: 0.75rem; font-weight: 600; color: var(--text-1); }
+    .tier--4 .allow { color: var(--red); }
+
+    .toggle-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .toggle-bar button {
+      appearance: none; border: 1px solid var(--divider); background: #FFFFFF; color: var(--text-2);
+      font: inherit; font-size: 0.81rem; font-weight: 600; padding: 7px 14px; min-block-size: 36px; border-radius: 999px; cursor: pointer;
+    }
+    .toggle-bar button:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .toggle-bar button[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: #FFFFFF; }
+
+    .sample-box { padding: 14px 16px; border-radius: 13px; border: 1px solid var(--divider); background: var(--bg-soft); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.65; color: var(--text-1); }
+    .sample-box--danger { background: var(--red-soft); border-color: #EBB8B2; }
+    .sample-box--safe { background: #F2F8F1; border-color: #C7E0C9; }
+    .mark-bad { padding: 1px 5px; border-radius: 5px; background: #F7D4CF; color: #8F2B20; font-weight: 700; }
+    .mark-ok { padding: 1px 5px; border-radius: 5px; background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+
+    .myth-bar { margin-top: 12px; padding: 11px 14px; border-radius: 12px; background: var(--orange-soft); font-size: 0.81rem; color: var(--text-1); line-height: 1.55; }
+    .myth-bar strong { color: #B45919; }
+
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    footer a { color: var(--brand); font-weight: 600; text-decoration: none; border-bottom: 1px solid #C8DEC9; }
+    @media (pointer: coarse) { .toggle-bar button { min-block-size: 42px; } }
+    @container (max-width: 780px) { .tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @container (max-width: 460px) { .tiers { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">A07 数据分级与脱敏实战 · 动态条款需复核</div>
+      <h1>把客户资料喂给 AI 安全吗？先查这张<em>数据 4 级红绿灯</em></h1>
+      <p class="lead"><strong>先给数据分级，再挑 AI 工具。</strong>记住底线：服务商声明“不用于训练”不等于“零留存”，零留存也不代表公司允许上传。</p>
+    </header>
+
+    <section class="card" aria-labelledby="tier-h">
+      <div class="card-head">
+        <h2 id="tier-h">一、四级数据红绿灯（示意分级，按所在企业制度调整）</h2>
+        <span>不同等级，允许进入的 AI 形态完全不同</span>
+      </div>
+      <div class="tiers">
+        <article class="tier tier--1">
+          <span class="t-pill">L1 · 公开级</span>
+          <h3>已公开资料</h3>
+          <p>官网产品手册、公开行业报告、已发布宣传文案与新闻。</p>
+          <p class="allow">✅ 可用获准云端 AI（仍须核对素材版权）</p>
+        </article>
+        <article class="tier tier--2">
+          <span class="t-pill">L2 · 内部一般</span>
+          <h3>非机密内部文档</h3>
+          <p>通用 SOP 模板、已去除客户与金额的内部会议纪要。</p>
+          <p class="allow">🔵 脱敏后用云端，或走获准企业版服务</p>
+        </article>
+        <article class="tier tier--3">
+          <span class="t-pill">L3 · 商业敏感</span>
+          <h3>客户与核心经营数据</h3>
+          <p>真实客户通讯录、未发布工程图纸、底价利润表、合同原文。</p>
+          <p class="allow">🟠 严格脱敏＋企业合规合同，或内网隔离部署</p>
+        </article>
+        <article class="tier tier--4">
+          <span class="t-pill">L4 · 严禁外发</span>
+          <h3>密钥与受限资产</h3>
+          <p>API 密钥、账号密码、受限研发源码、法规禁止出境的个人隐私。</p>
+          <p class="allow">🔴 绝不上传公网 AI；仅限合规受控内网处理</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="mask-h">
+      <div class="card-head">
+        <h2 id="mask-h">二、脱敏不只是“删掉客户名字”：一键对比危险原稿 vs 安全脱敏稿</h2>
+        <span>保留业务逻辑，抹去可反推身份的组合线索</span>
+      </div>
+
+      <div class="toggle-bar" role="group" aria-label="切换脱敏前后示例">
+        <button type="button" data-mode="raw" aria-pressed="true">❌ 危险原稿（切勿直接喂给公网）</button>
+        <button type="button" data-mode="safe" aria-pressed="false">✅ 安全脱敏稿（可放心润色/算账）</button>
+      </div>
+
+      <div class="sample-box sample-box--danger" id="mask-box" aria-live="polite">
+        请帮我核对 <span class="mark-bad">德国 Bosch 采购经理 Hans（hans@bosch-xx.de）</span> 发来的 <span class="mark-bad">BOM-2026-8841 独家结构图</span>：我司底价 <span class="mark-bad">¥18.4（毛利 34%）</span>，报价 <span class="mark-bad">USD 4.15 FOB 宁波</span>，付款账号 <span class="mark-bad">6222-xxxx-9910</span>。
+      </div>
+
+      <div class="myth-bar">
+        <strong>防反推 3 步检查：</strong>① 用代号（客户A / 料号X）替换主体与真实域名；② 比例缩放或遮蔽真实底价与银行账号；③ 图片/PDF 发前清掉 <strong>EXIF、水印、修订历史</strong>，并把“代号映射表”只留在本地。
+      </div>
+    </section>
+
+    <footer>
+      <span>官方条款核查：<a href="https://openai.com/business-data/" target="_blank" rel="noopener noreferrer">OpenAI 商业数据 ↗</a> · <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention" target="_blank" rel="noopener noreferrer">Anthropic API 保留 ↗</a>（动态条款，不构成法律意见）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const rawHtml = '请帮我核对 <span class="mark-bad">德国 Bosch 采购经理 Hans（hans@bosch-xx.de）</span> 发来的 <span class="mark-bad">BOM-2026-8841 独家结构图</span>：我司底价 <span class="mark-bad">¥18.4（毛利 34%）</span>，报价 <span class="mark-bad">USD 4.15 FOB 宁波</span>，付款账号 <span class="mark-bad">6222-xxxx-9910</span>。';
+    const safeHtml = '请帮我核对 <span class="mark-ok">欧洲客户 A</span> 发来的 <span class="mark-ok">产品 X 通用规格要求（已移除图纸原件与专属图号）</span>：假设参考成本为 <span class="mark-ok">100 基准分</span>，拟报价 <span class="mark-ok">150 基准分（FOB 条款）</span>，请帮我检查英文报价邮件语气并列出待确认交期项。<span class="mark-ok">（已删邮箱、底价与银行账号）</span>';
+    const btns = document.querySelectorAll('.toggle-bar button');
+    const box = document.getElementById('mask-box');
+    btns.forEach((btn) => btn.addEventListener('click', () => {
+      const isRaw = btn.dataset.mode === 'raw';
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      box.className = isRaw ? 'sample-box sample-box--danger' : 'sample-box sample-box--safe';
+      box.innerHTML = isRaw ? rawHtml : safeHtml;
+    }));
+  </script>
+</body>
+</html>

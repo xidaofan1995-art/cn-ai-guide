@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D02 · 海外潜客开发闭环：6 步漏斗与互动线索评分卡</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .funnel { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+    .fstep {
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px;
+      background: var(--surface); display: flex; flex-direction: column; gap: 4px;
+    }
+    .fstep.gate { background: var(--red-soft); border-color: rgba(196,69,54,.28); }
+    .fstep.ok { background: var(--green-soft); border-color: rgba(47,125,70,.28); }
+    .fnum { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; color: var(--green); }
+    .fstep.gate .fnum { color: var(--red); }
+    .fstep strong { font-size: 13px; color: var(--ink); }
+    .fstep span { font-size: 11.5px; color: var(--ink-2); line-height: 1.42; }
+
+    .score-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: stretch; }
+    .checks {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 15px 16px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .chk-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 10px; padding: 9px 12px; cursor: pointer;
+    }
+    .chk-row input { margin-top: 4px; accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
+    .chk-row.neg input { accent-color: var(--red); }
+    .chk-row strong { display: block; font-size: 13px; color: var(--ink); }
+    .chk-row span { font-size: 11.8px; color: var(--muted); }
+
+    .grade-panel {
+      border: 1.5px solid var(--green); border-radius: 14px; padding: 18px;
+      background: var(--bg); display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .grade-panel.mid { border-color: var(--orange); }
+    .grade-panel.drop { border-color: var(--red); }
+
+    .grade-badge {
+      display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+      font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px;
+      background: var(--green-soft); color: var(--green);
+    }
+    .grade-panel.mid .grade-badge { background: var(--orange-soft); color: #B55B19; }
+    .grade-panel.drop .grade-badge { background: var(--red-soft); color: var(--red); }
+
+    .grade-title { font-family: "Noto Serif SC", serif; font-size: 20px; font-weight: 700; }
+    .grade-desc { font-size: 13.2px; color: var(--ink-2); }
+    .ai-box {
+      background: var(--surface); border-radius: 10px; padding: 11px 13px;
+      font-size: 12.2px; color: var(--ink-2);
+    }
+    .ai-box strong { color: var(--ink); }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+
+    @container (max-width: 780px) {
+      .funnel { grid-template-columns: repeat(3, 1fr); }
+      .score-grid { grid-template-columns: 1fr; }
+    }
+    @container (max-width: 480px) {
+      .funnel { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 D02 P0 支柱 · 名单条数不是 KPI，可核验的采购匹配才是</div>
+    <h1>从公司名到有效商机：<span>海外潜客 6 步闭环与线索评分卡</span></h1>
+    <p class="subtitle">没有核验步骤的“AI 找客户”，只会把销售时间耗在过时代理和猜测邮箱上。勾选下方证据信号，体验一套不靠感觉的线索分档卡。</p>
+
+    <section class="card" aria-label="海外潜客开发六步闭环漏斗">
+      <div class="sec-head">
+        <div class="sec-title">一、ICP → 核验 → 合规触达 → CRM 回写（6 步不可跳步）</div>
+        <div class="sec-note">AI 负责提取表格、去重提示与起草；严禁猜造邮箱或跳过合规</div>
+      </div>
+      <div class="funnel">
+        <div class="fstep"><span class="fnum">01</span><strong>定 ICP 画像</strong><span>市场、下游应用、采购角色与排除条件</span></div>
+        <div class="fstep"><span class="fnum">02</span><strong>公开源收集</strong><span>名录/官网/展会/合法明细，留 URL 日期</span></div>
+        <div class="fstep"><span class="fnum">03</span><strong>主体去重核验</strong><span>核对法定名称、官网域名与地区一致</span></div>
+        <div class="fstep"><span class="fnum">04</span><strong>双证据评分</strong><span>区分「已核事实」与「推测」并分档</span></div>
+        <div class="fstep gate"><span class="fnum">05 闸门</span><strong>合规人审触达</strong><span>查目标国规则，人工确认个性化草稿</span></div>
+        <div class="fstep ok"><span class="fnum">06 闭环</span><strong>CRM 失败回写</strong><span>记录回复、退订与误判，反哺评分卡</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="交互式海外线索证据评分卡">
+      <div class="sec-head">
+        <div class="sec-title">二、互动演示：勾选你拿到的证据，判断这条线索值不值得跟进</div>
+        <div class="sec-note">建议筛选规则示意，并非成交概率预测模型</div>
+      </div>
+
+      <div class="score-grid">
+        <div class="checks">
+          <label class="chk-row" for="c1">
+            <input type="checkbox" id="c1" checked />
+            <div><strong>证据 1：官网主体与下游应用匹配</strong><span>已核官网域名、产品页明确用到同类规格（非转载二手简介）</span></div>
+          </label>
+          <label class="chk-row" for="c2">
+            <input type="checkbox" id="c2" checked />
+            <div><strong>证据 2：存在第二类独立采购信号</strong><span>如公开招标、展会名录、招聘采购岗或合法可查历史进口记录</span></div>
+          </label>
+          <label class="chk-row" for="c3">
+            <input type="checkbox" id="c3" checked />
+            <div><strong>证据 3：具备合法、已核验的公开业务联系入口</strong><span>公司官网公开业务邮箱/表单或已获许可联系人（非算法猜测邮箱）</span></div>
+          </label>
+          <label class="chk-row neg" for="c4">
+            <input type="checkbox" id="c4" />
+            <div><strong>红线触发：命中排除条件或曾明确退订/拒绝</strong><span>属于纯货代/不匹配体量，或历史记录中已明确拒绝联系</span></div>
+          </label>
+        </div>
+
+        <div class="grade-panel" id="g-panel">
+          <div>
+            <div class="grade-badge" id="g-badge">A 级 · 高优先级</div>
+            <h3 class="grade-title" id="g-title" style="margin:10px 0 8px;">优先进入人工复核与合规触达</h3>
+            <p class="grade-desc" id="g-desc">满足 ICP 主体匹配 + 两类独立证据 + 合法业务联系入口。建议由 AI 结合其官网产品页起草 1 对 1 个性化首触草稿，经人工核对当地规则后发出，并同步在 CRM 建档跟踪。</p>
+          </div>
+          <div class="ai-box">
+            <strong>📌 口径提醒：</strong>不同网站转载同一段简介<strong>不算</strong>两类独立证据；展会名片也不默认等于可批量群发名单，触达前须核查目标市场商业通信与隐私法规。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>方法框架与建议筛选卡（不披露真实客户名单，亦不提供跨国法律意见）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const c1 = document.getElementById('c1');
+    const c2 = document.getElementById('c2');
+    const c3 = document.getElementById('c3');
+    const c4 = document.getElementById('c4');
+    function update() {
+      const panel = document.getElementById('g-panel');
+      const badge = document.getElementById('g-badge');
+      const title = document.getElementById('g-title');
+      const desc = document.getElementById('g-desc');
+      panel.classList.remove('mid', 'drop');
+      if (c4.checked) {
+        panel.classList.add('drop');
+        badge.textContent = 'C 级 · 立即排除 / 暂停';
+        title.textContent = '停止投入时间，标记原因入库';
+        desc.textContent = '已命中排除条件或对方曾明确拒绝/退订。立即归档原因防止团队后续重复触达，把精力留给真正匹配的 A 级线索。';
+        return;
+      }
+      const score = (c1.checked ? 1 : 0) + (c2.checked ? 1 : 0) + (c3.checked ? 1 : 0);
+      if (c1.checked && c2.checked && c3.checked) {
+        badge.textContent = 'A 级 · 高优先级';
+        title.textContent = '优先进入人工复核与合规触达';
+        desc.textContent = '满足 ICP 主体匹配 + 两类独立证据 + 合法业务联系入口。建议由 AI 结合其官网产品页起草 1 对 1 个性化首触草稿，经人工核对当地规则后发出，并同步在 CRM 建档跟踪。';
+      } else if (score >= 1 && c1.checked) {
+        panel.classList.add('mid');
+        badge.textContent = 'B 级 · 待二次核验';
+        title.textContent = '暂不发信，先补齐缺失证据';
+        desc.textContent = '主体方向相近，但缺少独立采购信号或合法联系入口。先列出具体待核问题（如查官网应用页、确认采购角色），补齐证据后再决定是否升级为 A 级。';
+      } else {
+        panel.classList.add('drop');
+        badge.textContent = 'C 级 · 证据不足（低优先）';
+        title.textContent = '不建议直接触达，退回观察池';
+        desc.textContent = '连最基本的官网主体与应用匹配都尚未证实。此时盲目发开发信极易打错对象、拉高退信与投诉率。';
+      }
+    }
+    [c1, c2, c3, c4].forEach(el => el.addEventListener('change', update));
+    update();
+  </script>
+</body>
+</html>

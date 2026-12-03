@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B03 · 手机与电脑协作：3 套拓扑与按任务决策图</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6;
+      padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px; font-weight: 600; padding: 5px 12px;
+      border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px);
+      font-weight: 700; letter-spacing: -0.02em; line-height: 1.28;
+      margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.5px; color: var(--muted); }
+
+    .task-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .pill {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer;
+      transition: all .18s ease;
+    }
+    .pill:hover { border-color: var(--green); color: var(--green); }
+    .pill[aria-pressed="true"] {
+      background: var(--green); border-color: var(--green); color: #FFF;
+      box-shadow: 0 3px 10px rgba(47,125,70,.22);
+    }
+
+    .topo-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+      margin-bottom: 14px;
+    }
+    .topo {
+      border: 1px solid var(--line); border-radius: 14px;
+      padding: 16px; background: var(--surface);
+      transition: all .2s ease; display: flex; flex-direction: column; gap: 10px;
+    }
+    .topo.best {
+      background: var(--bg); border: 1.5px solid var(--green);
+      box-shadow: 0 6px 18px rgba(47,125,70,.09);
+    }
+    .topo.dim { opacity: 0.56; }
+    .topo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tag {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .tag-blue { background: var(--blue-soft); color: var(--blue); }
+    .tag-orange { background: var(--orange-soft); color: var(--orange); }
+    .tag-green { background: var(--green-soft); color: var(--green); }
+    .rec-badge {
+      display: none; font-size: 11px; font-weight: 700;
+      background: var(--green); color: #FFF; padding: 2px 8px; border-radius: 999px;
+    }
+    .topo.best .rec-badge { display: inline-block; }
+
+    .topo h3 { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .chain {
+      font-family: "JetBrains Mono", monospace; font-size: 11.5px;
+      background: var(--bg); border: 1px dashed var(--line-strong);
+      border-radius: 10px; padding: 8px 10px; color: var(--ink-2);
+    }
+    .topo.best .chain { background: var(--green-soft); border-color: rgba(47,125,70,.3); color: var(--green); }
+    .meta-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.8px; color: var(--ink-2); }
+    .meta-list strong { color: var(--ink); }
+
+    .verdict {
+      background: var(--green-soft); border: 1px solid rgba(47,125,70,.22);
+      border-radius: 12px; padding: 12px 16px; font-size: 13.5px; color: var(--ink);
+    }
+    .verdict strong { color: var(--green); }
+
+    .guard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .guard {
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 13px 14px; background: var(--surface);
+    }
+    .guard.danger { background: var(--red-soft); border-color: rgba(196,69,54,.25); }
+    .guard-title { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; color: var(--ink); }
+    .guard.danger .guard-title { color: var(--red); }
+    .guard p { font-size: 12.5px; color: var(--ink-2); }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+
+    @container (max-width: 720px) {
+      .topo-grid, .guard-grid { grid-template-columns: 1fr; }
+      .card { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 B03 跨端协作拓扑 · 先诊登录态，再买工具</div>
+    <h1>手机打不开已登录网页？<span>3 套低成本协作拓扑</span>按任务选</h1>
+    <p class="subtitle">手机做不了电脑端网页调研，根因通常是<strong>登录态与网络隔离</strong>，而不是模型不够强。点击下方你的真实场景，看看哪套拓扑最稳、最省事。</p>
+
+    <section class="card" aria-label="按任务选择跨端协作拓扑">
+      <div class="sec-head">
+        <div class="sec-title">一、点选你手头的任务：高亮最省心的协作拓扑</div>
+        <div class="sec-note">多数日常任务，不必把整条工作流硬搬上手机</div>
+      </div>
+
+      <div class="task-pills" role="group" aria-label="任务类型筛选">
+        <button class="pill" type="button" data-task="public" aria-pressed="true">① 出门查公开资料 / 写草稿</button>
+        <button class="pill" type="button" data-task="occ" aria-pressed="false">② 偶尔看电脑已登录后台</button>
+        <button class="pill" type="button" data-task="agent" aria-pressed="false">③ 高频触发本地 Agent / 看板</button>
+        <button class="pill" type="button" data-task="split" aria-pressed="false">④ 低成本折中：手机采 + 电脑跑</button>
+      </div>
+
+      <div class="topo-grid">
+        <article class="topo best" id="t-cloud">
+          <div class="topo-top">
+            <span class="tag tag-blue">拓扑 A · 零部署</span>
+            <span class="rec-badge">推荐首选 ★</span>
+          </div>
+          <h3>纯云端 AI 协作</h3>
+          <div class="chain">手机 App / 网页 ⇄ 云端模型 / 共享库</div>
+          <ul class="meta-list">
+            <li><strong>登录态：</strong>独立云端会话，无法复用本机浏览器 Cookie</li>
+            <li><strong>跨网维护：</strong>几乎零维护，不要求家里电脑开机</li>
+            <li><strong>成本项：</strong>模型订阅或 API 额度</li>
+          </ul>
+        </article>
+
+        <article class="topo dim" id="t-rdp">
+          <div class="topo-top">
+            <span class="tag tag-orange">拓扑 B · 借壳操作</span>
+            <span class="rec-badge">推荐首选 ★</span>
+          </div>
+          <h3>远程桌面连已登录电脑</h3>
+          <div class="chain">手机远控 App ⇄ 认证通道 ⇄ 受控电脑桌面</div>
+          <ul class="meta-list">
+            <li><strong>登录态：</strong>直接复用电脑已登录网页与多因素认证</li>
+            <li><strong>跨网维护：</strong>电脑需保持在线、防休眠，小屏触控偏累</li>
+            <li><strong>成本项：</strong>电脑电费 + 获准的远程桌面服务</li>
+          </ul>
+        </article>
+
+        <article class="topo dim" id="t-vpn">
+          <div class="topo-top">
+            <span class="tag tag-green">拓扑 C · 组网调度</span>
+            <span class="rec-badge">推荐首选 ★</span>
+          </div>
+          <h3>私有网络 + 本地 Agent</h3>
+          <div class="chain">手机 ⇄ 加密私网（如 Tailscale）⇄ 本地受控服务</div>
+          <ul class="meta-list">
+            <li><strong>登录态：</strong>按本地服务明确授权，私网≠自动控浏览器</li>
+            <li><strong>跨网维护：</strong>需配私网、守护进程、断网重连与日志</li>
+            <li><strong>成本项：</strong>常开主机 + 网络配置与长期运维精力</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="verdict" id="verdictBox">
+        <strong>场景建议（公开资料 / 写草稿）：</strong>完全无需折腾远程桌面或私网！直接用<strong>纯云端 AI</strong>，将手机语音/灵感先存入共享笔记库（如 Notion），回到电脑再深度处理。
+      </div>
+    </section>
+
+    <section class="card" aria-label="安全与掉线恢复底线">
+      <div class="sec-head">
+        <div class="sec-title">二、比“能不能连上”更重要的是：安全与掉线恢复</div>
+        <div class="sec-note">远程暴露已登录会话的风险，往往大于多付一份云端订阅</div>
+      </div>
+      <div class="guard-grid">
+        <div class="guard danger">
+          <div class="guard-title">⛔ 绝不裸露公网端口</div>
+          <p>禁止把本地 Agent、无认证远控端口直接映射到公网，禁止共享账号密码或试图绕过平台风控限制。</p>
+        </div>
+        <div class="guard">
+          <div class="guard-title">🔁 先测断网与重启恢复</div>
+          <p>正式使用前，刻意在手机 4G/5G 切换、电脑休眠或任务中断时复测一次，确认不会重复发信或丢状态。</p>
+        </div>
+        <div class="guard">
+          <div class="guard-title">🛑 高风险动作保留审批</div>
+          <p>即使手机端连上了本地桌面或私网，涉及发邮件、采购、删数据与改配置，一律只出草稿、由人确认。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>架构定性对比（未做跨网实测测速，私网机制参考 <a href="https://tailscale.com/kb/" target="_blank" rel="noopener">Tailscale 文档 ↗</a>，动态价格与功能请复核）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const DATA = {
+      public: {
+        best: ['t-cloud'],
+        msg: '<strong>场景建议（公开资料 / 写草稿）：</strong>完全无需折腾远程桌面或私网！直接用<strong>纯云端 AI</strong>，把手机灵感和公开资料先存入共享笔记库（如 Notion），回到电脑再深度加工。'
+      },
+      occ: {
+        best: ['t-rdp'],
+        msg: '<strong>场景建议（偶尔看电脑已登录后台）：</strong>优先用企业/个人获准的<strong>远程桌面</strong>应急查看，用完即断开；不值得为了每月两三次查后台去维护一套全天候私网 Agent。'
+      },
+      agent: {
+        best: ['t-vpn'],
+        msg: '<strong>场景建议（高频触发本地 Agent / 看板）：</strong>在自有受控设备上搭配<strong>加密私有网络 + 本地任务看板</strong>，但必须先过断网恢复测试，并限制本地服务仅能访问最小白名单动作。'
+      },
+      split: {
+        best: ['t-cloud', 't-rdp'],
+        msg: '<strong>多数人的低成本最优解：</strong>把<strong>需要登录态的调研留在电脑</strong>，手机只用云端工具做采集、语音备注与追问；极少数紧急情况再用远程桌面补刀，安全风险与折腾成本双低。'
+      }
+    };
+    const pills = document.querySelectorAll('.pill');
+    const cards = ['t-cloud', 't-rdp', 't-vpn'].map(id => document.getElementById(id));
+    const verdictBox = document.getElementById('verdictBox');
+    pills.forEach(btn => {
+      btn.addEventListener('click', () => {
+        pills.forEach(p => p.setAttribute('aria-pressed', p === btn ? 'true' : 'false'));
+        const cfg = DATA[btn.dataset.task];
+        cards.forEach(c => {
+          const isBest = cfg.best.includes(c.id);
+          c.classList.toggle('best', isBest);
+          c.classList.toggle('dim', !isBest);
+        });
+        verdictBox.innerHTML = cfg.msg;
+      });
+    });
+  </script>
+</body>
+</html>

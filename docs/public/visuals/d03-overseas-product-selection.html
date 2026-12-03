@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D03 · 海外选品 6 维证据地图与单件毛利敏感性压测</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .door {
+      border: 1px solid var(--line); border-radius: 14px; padding: 15px 16px;
+      background: var(--surface);
+    }
+    .door.d1 { border-top: 3px solid var(--blue); }
+    .door.d2 { border-top: 3px solid var(--green); }
+    .door h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 10px; }
+    .door.d1 h3 { color: var(--blue); }
+    .door.d2 h3 { color: var(--green); }
+    .quads { display: flex; flex-direction: column; gap: 8px; }
+    .q { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 12.6px; color: var(--ink-2); }
+    .q strong { color: var(--ink); }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pbtn {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 12.6px; font-weight: 600;
+      padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    }
+    .pbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFF; }
+
+    .sim { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    .sliders {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 15px 17px; display: flex; flex-direction: column; gap: 11px;
+    }
+    .ctop { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+    .ctop label { font-weight: 600; }
+    .val { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--green); }
+    input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
+
+    .res {
+      border: 1.5px solid var(--green); border-radius: 14px; padding: 17px;
+      display: flex; flex-direction: column; justify-content: space-between; background: var(--bg);
+    }
+    .res.watch { border-color: var(--orange); }
+    .res.stop { border-color: var(--red); }
+
+    .num-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .big { font-family: "JetBrains Mono", monospace; font-size: 30px; font-weight: 700; color: var(--green); }
+    .res.watch .big { color: var(--orange); }
+    .res.stop .big { color: var(--red); }
+    .pct { font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+    .stack { display: flex; height: 22px; border-radius: 999px; overflow: hidden; background: #ECEEEA; margin-bottom: 12px; }
+    .sb { height: 100%; transition: width .22s; }
+
+    .ver {
+      border-radius: 10px; padding: 11px 13px; font-size: 12.8px; line-height: 1.55;
+      background: var(--green-soft); color: var(--ink);
+    }
+    .res.watch .ver { background: var(--orange-soft); }
+    .res.stop .ver { background: var(--red-soft); }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+
+    @container (max-width: 740px) {
+      .doors, .sim { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 D03 跨境选品决策 · “卖得出”与“做得出”是两道门</div>
+    <h1>别只看销量榜选品：<span>6 维证据地图与单件毛利压测</span></h1>
+    <p class="subtitle">平台销量只是滞后的参考信号。真正立项前，必须先过齐 6 维证据，再用极端成本/退货情景做敏感性压测并写下「停止条件」。</p>
+
+    <section class="card" aria-label="选品六维证据地图">
+      <div class="sec-head">
+        <div class="sec-title">一、两道必过门槛：每格只接受「带来源和日期」的记录</div>
+        <div class="sec-note">官方统计 / 工厂报价 / 法规原文的证据权重，高于 AI 摘要与社媒热帖</div>
+      </div>
+      <div class="doors">
+        <article class="door d1">
+          <h3>第一道门：卖得出（市场与商业）</h3>
+          <div class="quads">
+            <div class="q"><strong>1. 真实需求痛点：</strong>高频差评、客户访谈与贸易统计（区分偶发抱怨）。</div>
+            <div class="q"><strong>2. 竞争格局差异：</strong>同类规格、价格带与渠道，改款差异用户能否一眼感知。</div>
+            <div class="q"><strong>3. 完整落地成本：</strong>工厂价 + 头程/尾程 + 平台佣金 + 汇损 + 营销与退货准备。</div>
+          </div>
+        </article>
+        <article class="door d2">
+          <h3>第二道门：做得出（制造与合规）</h3>
+          <div class="quads">
+            <div class="q"><strong>4. 生产与 MOQ：</strong>工艺能否稳定复制、开模周期、最小起订量与资金占用。</div>
+            <div class="q"><strong>5. 目标国合规与 IP：</strong>安全认证路径、专利/外观侵权排查、产品责任要求。</div>
+            <div class="q"><strong>6. 售后与失效率：</strong>易损件、退货翻新或配件补发成本是否吞掉全部毛利。</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-label="单件贡献敏感性压力测试器">
+      <div class="sec-head">
+        <div class="sec-title">二、交互压测：别只看一个乐观利润率（教学算例，未含固定成本与税）</div>
+        <div class="sec-note">演示小幅成本/退货波动如何瞬间击穿单件贡献</div>
+      </div>
+
+      <div class="presets" role="group" aria-label="压测情景预设">
+        <button class="pbtn" type="button" data-s="base" aria-pressed="true">🟢 基准情景：单件贡献 ¥20（20%）</button>
+        <button class="pbtn" type="button" data-s="stress" aria-pressed="false">🔴 压力情景：物流涨 ¥10 + 售后涨 ¥5 → 跌剩 ¥5</button>
+        <button class="pbtn" type="button" data-s="cut" aria-pressed="false">🟠 价格战情景：被迫降价 ¥12</button>
+      </div>
+
+      <div class="sim">
+        <div class="sliders">
+          <div>
+            <div class="ctop"><label for="s-price">目标售价（教学假设口径）</label><span class="val" id="l-price">¥100</span></div>
+            <input id="s-price" type="range" min="50" max="200" value="100" />
+          </div>
+          <div>
+            <div class="ctop"><label for="s-cogs">采购 + 头程尾程物流</label><span class="val" id="l-cogs">¥60</span></div>
+            <input id="s-cogs" type="range" min="20" max="120" value="60" />
+          </div>
+          <div>
+            <div class="ctop"><label for="s-fee">渠道佣金 / 广告获客分摊</label><span class="val" id="l-fee">¥15</span></div>
+            <input id="s-fee" type="range" min="0" max="60" value="15" />
+          </div>
+          <div>
+            <div class="ctop"><label for="s-after">退货 / 售后准备金</label><span class="val" id="l-after">¥5</span></div>
+            <input id="s-after" type="range" min="0" max="35" value="5" />
+          </div>
+        </div>
+
+        <div class="res" id="resBox">
+          <div>
+            <div class="num-row">
+              <div>
+                <div style="font-size:12px;color:var(--muted);">单件边际贡献（税前/未扣固定费）</div>
+                <div class="big" id="o-margin">¥20</div>
+              </div>
+              <div class="pct" id="o-pct">贡献率 20.0%</div>
+            </div>
+            <div class="stack" aria-label="成本结构条">
+              <div class="sb" id="b-cogs" style="width:60%;background:#5B7FA6"></div>
+              <div class="sb" id="b-fee" style="width:15%;background:#E8853D"></div>
+              <div class="sb" id="b-after" style="width:5%;background:#C44536"></div>
+              <div class="sb" id="b-m" style="width:20%;background:#2F7D46"></div>
+            </div>
+            <div class="ver" id="o-ver">
+              <strong>决策建议：可进「小批样品验证」（附停止条件）。</strong> 基准边际贡献 20%，但仍须叠加模具、认证、汇率与呆滞库存进一步复核。
+            </div>
+          </div>
+          <div style="font-size:11.8px;color:var(--muted);margin-top:10px;">
+            蓝=采购物流 · 橙=渠道费 · 红=售后准备 · 绿=单件贡献
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>教学构造算例，不代表任何具体品类的真实报价、税费或收益承诺</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const sP = document.getElementById('s-price');
+    const sC = document.getElementById('s-cogs');
+    const sF = document.getElementById('s-fee');
+    const sA = document.getElementById('s-after');
+    const SCEN = {
+      base:   { p: 100, c: 60, f: 15, a: 5 },
+      stress: { p: 100, c: 70, f: 15, a: 10 },
+      cut:    { p: 88,  c: 60, f: 15, a: 5 }
+    };
+    function calc() {
+      const p = +sP.value, c = +sC.value, f = +sF.value, a = +sA.value;
+      document.getElementById('l-price').textContent = `¥${p}`;
+      document.getElementById('l-cogs').textContent = `¥${c}`;
+      document.getElementById('l-fee').textContent = `¥${f}`;
+      document.getElementById('l-after').textContent = `¥${a}`;
+      const m = p - c - f - a;
+      const pct = (m / p) * 100;
+      const total = Math.max(p, c + f + a);
+      document.getElementById('b-cogs').style.width = (c / total * 100) + '%';
+      document.getElementById('b-fee').style.width = (f / total * 100) + '%';
+      document.getElementById('b-after').style.width = (a / total * 100) + '%';
+      document.getElementById('b-m').style.width = (Math.max(0, m) / total * 100) + '%';
+
+      const box = document.getElementById('resBox');
+      box.classList.remove('watch', 'stop');
+      document.getElementById('o-margin').textContent = `${m < 0 ? '-¥' + Math.abs(m) : '¥' + m}`;
+      document.getElementById('o-pct').textContent = `贡献率 ${pct.toFixed(1)}%`;
+      const ver = document.getElementById('o-ver');
+      if (pct >= 18) {
+        ver.innerHTML = `<strong>决策建议：可进「进入 / 小批样品验证」（须附停止条件）。</strong> 当前贡献率 ${pct.toFixed(1)}%，后续务必把认证、模具分摊与退货压测叠加核验。`;
+      } else if (pct >= 8) {
+        box.classList.add('watch');
+        ver.innerHTML = `<strong>决策建议：归入「观察 / 暂缓开模」。</strong> 当前贡献率仅 ${pct.toFixed(1)}%，极易被运费或汇率波动吞噬，需先补齐差异化溢价或降本证据。`;
+      } else {
+        box.classList.add('stop');
+        ver.innerHTML = `<strong>决策建议：触发「停止红线（放弃）」。</strong> 单件贡献仅 ¥${m}（${pct.toFixed(1)}%），尚未扣固定开支与税费便已逼近亏损，果断止损。`;
+      }
+    }
+    [sP, sC, sF, sA].forEach(el => el.addEventListener('input', () => {
+      document.querySelectorAll('.pbtn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      calc();
+    }));
+    document.querySelectorAll('.pbtn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.pbtn').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        const s = SCEN[b.dataset.s];
+        sP.value = s.p; sC.value = s.c; sF.value = s.f; sA.value = s.a;
+        calc();
+      });
+    });
+    calc();
+  </script>
+</body>
+</html>

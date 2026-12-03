@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>权威测评与推理成本真相｜桔子哥的AI探索 A01</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF;
+      --bg-soft: #F6F7F6;
+      --text-1: #1D1F1C;
+      --text-2: #4A5548;
+      --text-3: #8A9188;
+      --divider: #ECEEEA;
+      --brand: #2F7D46;
+      --brand-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --track: #EFF1EE;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: clamp(18px, 3.5dvw, 36px);
+      background: var(--bg);
+      color: var(--text-1);
+      font: 400 14.5px/1.6 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      container-type: inline-size;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.98rem);
+      font-weight: 600;
+      line-height: 1.28;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: #C9651E;
+    }
+
+    .lead {
+      margin: 0 0 22px;
+      color: var(--text-2);
+      font-size: 0.92rem;
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1.06fr 0.94fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--brand);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .card h2 {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: 1.04rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .sub {
+      margin: 0 0 14px;
+      font-size: 0.78rem;
+      color: var(--text-3);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.74rem;
+      color: var(--text-2);
+      margin-bottom: 12px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .dot--green { background: var(--brand); }
+    .dot--orange { background: var(--orange); }
+    .dot--blue { background: var(--blue); }
+    .dot--gray { background: #B3B9B2; }
+
+    .bars {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(128px, 1.05fr) minmax(0, 1.25fr) 32px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .m-name a {
+      color: var(--text-1);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .m-name a:hover { color: var(--brand); border-bottom-color: var(--brand); }
+    .m-name a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    .m-name small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-3);
+    }
+
+    .track {
+      height: 9px;
+      background: var(--track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+
+    .fill--orange { background: var(--orange); }
+    .fill--blue { background: var(--blue); }
+    .fill--gray {
+      background: repeating-linear-gradient(
+        -45deg,
+        #AEB5AD,
+        #AEB5AD 5px,
+        #C5CBC4 5px,
+        #C5CBC4 10px
+      );
+    }
+
+    .val {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-1);
+    }
+
+    .flash-zone {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border: 1px dashed #CFD5CE;
+    }
+
+    .flash-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.73rem;
+      color: var(--text-2);
+    }
+
+    .flash-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--orange-soft);
+      color: #B45919;
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+    }
+
+    .kpi--orange { background: var(--orange-soft); }
+
+    .kpi small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-2);
+    }
+
+    .kpi strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      line-height: 1.25;
+      margin: 2px 0;
+      color: var(--brand);
+    }
+
+    .kpi--orange strong { color: #C9651E; }
+
+    .kpi span {
+      font-size: 0.73rem;
+      color: var(--text-3);
+    }
+
+    figure { margin: 0; }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    .insight {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--brand-soft);
+      font-size: 0.81rem;
+      color: var(--text-1);
+      line-height: 1.55;
+    }
+
+    .insight strong { color: var(--brand); }
+
+    footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--divider);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    footer nav { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    footer a {
+      color: var(--brand);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid #C8DEC9;
+    }
+    footer a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    @container (max-width: 740px) {
+      .panels { grid-template-columns: 1fr; }
+    }
+
+    @container (max-width: 440px) {
+      .bar-row { grid-template-columns: minmax(0, 1fr) 32px; gap: 4px 8px; }
+      .m-name { grid-column: 1 / -1; }
+      .kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A01 权威测评与成本真相 · 2026-12-01 快照</div>
+      <h1>榜单第一 ≠ 最划算：同一份 62 分，最高档多烧 <em>143% Token</em></h1>
+      <p class="lead">看测评至少看两面：左图把<strong>旗舰与轻量档分区</strong>防误判，右图用实测数据揭开<strong>拉满推理档的隐形成本</strong>。</p>
+    </header>
+
+    <div class="panels">
+      <section class="card" aria-labelledby="bench-h">
+        <div class="kicker">Panel A · Artificial Analysis v5.0.2</div>
+        <h2 id="bench-h">旗舰梯队清晰，但切勿拿轻量版直接对标旗舰</h2>
+        <p class="sub">综合 9 项基准（知识工作 / 代码 / 科学 / 自动化），显示刻度 0–70</p>
+
+        <div class="legend" aria-label="图例">
+          <span><i class="dot dot--green" aria-hidden="true"></i>海外前沿</span>
+          <span><i class="dot dot--orange" aria-hidden="true"></i>OpenAI GPT</span>
+          <span><i class="dot dot--blue" aria-hidden="true"></i>国产主力</span>
+          <span><i class="dot dot--gray" aria-hidden="true"></i>轻量高速版</span>
+        </div>
+
+        <ol class="bars" role="list" aria-label="主力配置智力分">
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/claude-fable-5-2" target="_blank" rel="noopener noreferrer">Claude Fable 5.2 ↗</a><small>Anthropic · max</small></div>
+            <div class="track" aria-hidden="true"><span class="fill" style="width:92.86%"></span></div>
+            <span class="val">65</span>
+          </li>
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/gpt-6-2-astra" target="_blank" rel="noopener noreferrer">GPT-6.2 Astra ↗</a><small>OpenAI · max / xhigh</small></div>
+            <div class="track" aria-hidden="true"><span class="fill fill--orange" style="width:88.57%"></span></div>
+            <span class="val">62</span>
+          </li>
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/gemini-4-neon" target="_blank" rel="noopener noreferrer">Gemini 4 Neon ↗</a><small>Google DeepMind · xhigh</small></div>
+            <div class="track" aria-hidden="true"><span class="fill" style="width:88.57%"></span></div>
+            <span class="val">62</span>
+          </li>
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/claude-opus-5-5" target="_blank" rel="noopener noreferrer">Claude Opus 5.5 ↗</a><small>Anthropic · max</small></div>
+            <div class="track" aria-hidden="true"><span class="fill" style="width:84.29%"></span></div>
+            <span class="val">59</span>
+          </li>
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/gpt-6-2-sol" target="_blank" rel="noopener noreferrer">GPT-6.2 Sol ↗</a><small>OpenAI · max</small></div>
+            <div class="track" aria-hidden="true"><span class="fill fill--orange" style="width:81.43%"></span></div>
+            <span class="val">57</span>
+          </li>
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/kimi-k3-1-pro" target="_blank" rel="noopener noreferrer">Kimi K3.1 Pro ↗</a><small>月之暗面 · 原榜未标档</small></div>
+            <div class="track" aria-hidden="true"><span class="fill fill--blue" style="width:67.14%"></span></div>
+            <span class="val">47</span>
+          </li>
+          <li class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/qwen4-max" target="_blank" rel="noopener noreferrer">Qwen4 Max ↗</a><small>阿里巴巴 · 原榜未标档</small></div>
+            <div class="track" aria-hidden="true"><span class="fill fill--blue" style="width:61.43%"></span></div>
+            <span class="val">43</span>
+          </li>
+        </ol>
+
+        <div class="flash-zone">
+          <div class="flash-head">
+            <span>独立分区｜轻量高速档</span>
+            <span class="flash-pill">非 DeepSeek 全系旗舰上限</span>
+          </div>
+          <div class="bar-row">
+            <div class="m-name"><a href="https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017" target="_blank" rel="noopener noreferrer">DeepSeek V4.1 Flash ↗</a><small>深度求索 · 1017 max（轻量版）</small></div>
+            <div class="track" aria-hidden="true"><span class="fill fill--gray" style="width:45.71%"></span></div>
+            <span class="val">32</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="cost-h">
+        <div class="kicker">Panel B · 推理成本拐点</div>
+        <h2 id="cost-h">GPT-6.2 Astra 五档输出 Token 实测</h2>
+        <p class="sub">跑完同一套 AA v5.0.2 基准的输出总量（单位：百万 Token）</p>
+
+        <div class="kpis">
+          <div class="kpi">
+            <small>xhigh 次高档 · 62 分</small>
+            <strong>27.1M</strong>
+            <span>甜点档：省约 59% 输出</span>
+          </div>
+          <div class="kpi kpi--orange">
+            <small>max 最高档 · 同 62 分</small>
+            <strong>65.8M</strong>
+            <span>多烧 143%，分数持平</span>
+          </div>
+        </div>
+
+        <figure>
+          <svg role="img" aria-label="GPT-6.2 Astra 在 low 6.3M、medium 12.4M、high 20.0M、xhigh 27.1M、max 65.8M 的输出 Token 柱状图" viewBox="0 0 400 202">
+            <g stroke="#ECEEEA" stroke-width="1">
+              <line x1="34" y1="22" x2="386" y2="22" />
+              <line x1="34" y1="66" x2="386" y2="66" />
+              <line x1="34" y1="110" x2="386" y2="110" />
+              <line x1="34" y1="154" x2="386" y2="154" />
+            </g>
+            <g fill="#8A9188" font-size="10" font-family="ui-monospace, Consolas, monospace" text-anchor="end">
+              <text x="28" y="26">70M</text>
+              <text x="28" y="70">47M</text>
+              <text x="28" y="114">23M</text>
+              <text x="28" y="158">0</text>
+            </g>
+            <rect x="52" y="142" width="42" height="12" rx="6" fill="#C9D8CC" />
+            <rect x="118" y="131" width="42" height="23" rx="6" fill="#A2C4A9" />
+            <rect x="184" y="116" width="42" height="38" rx="6" fill="#6AA578" />
+            <rect x="250" y="103" width="42" height="51" rx="6" fill="#2F7D46" />
+            <rect x="316" y="30" width="42" height="124" rx="6" fill="#E8853D" />
+
+            <g font-size="10.5" font-weight="600" font-family="ui-monospace, Consolas, monospace" text-anchor="middle">
+              <text x="73" y="136" fill="#8A9188">6.3M</text>
+              <text x="139" y="125" fill="#4A5548">12.4M</text>
+              <text x="205" y="110" fill="#2F7D46">20.0M</text>
+              <text x="271" y="96" fill="#2F7D46">27.1M</text>
+              <text x="337" y="23" fill="#C9651E">65.8M</text>
+            </g>
+
+            <path d="M271 84 C271 48, 294 42, 311 42" fill="none" stroke="#E8853D" stroke-width="1.5" stroke-dasharray="3 3" />
+            <rect x="160" y="38" width="106" height="32" rx="8" fill="#FDF3EB" stroke="#F4D4BC" />
+            <text x="213" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#B45919">同为 62 分</text>
+            <text x="213" y="64" text-anchor="middle" font-size="9.5" fill="#7D4921">max 多烧 +143%</text>
+
+            <g fill="#4A5548" font-size="10" font-family="system-ui, sans-serif" text-anchor="middle">
+              <text x="73" y="172">low</text>
+              <text x="139" y="172">medium</text>
+              <text x="205" y="172">high</text>
+              <text x="271" y="172" font-weight="700" fill="#2F7D46">xhigh</text>
+              <text x="337" y="172" font-weight="700" fill="#C9651E">max</text>
+              <text x="271" y="186" font-size="9" fill="#2F7D46">★ 推荐甜点档</text>
+              <text x="337" y="186" font-size="9" fill="#C9651E">慎开满血</text>
+            </g>
+          </svg>
+          <figcaption>同基准下 GPT-6.2 Sol 走势一致（7.2M → 14.6M → 22.7M → 33.3M → 60.9M）。</figcaption>
+        </figure>
+
+        <div class="insight">
+          <strong>人话换算：</strong>max 比 xhigh 多吐出 <strong>3,870 万 Token</strong>（粗略折合 <strong>2,000 万+ 汉字的后台思考草稿</strong>）。日常工作不必无脑拉满最高档，把满血档留给最难的 10% 关键决策。
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <span>动态快照（2026-12-01），建议用自有中文业务材料二次复测</span>
+      <nav aria-label="原始测评核查入口">
+        <a href="https://artificialanalysis.ai/embed/llm-performance-leaderboard" target="_blank" rel="noopener noreferrer">AA 完整榜单 ↗</a>
+        <a href="https://artificialanalysis.ai/models/comparisons/gpt-6-2-astra-vs-gpt-6-2-sol" target="_blank" rel="noopener noreferrer">Astra vs Sol ↗</a>
+        <a href="https://arena.ai/leaderboard/chat/text" target="_blank" rel="noopener noreferrer">Arena Text ↗</a>
+      </nav>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>30秒动手盲评实验台与5大隐藏变量｜桔子哥的AI探索 A04</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+    .case-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .case-tabs button, .vote-btn {
+      appearance: none; border: 1px solid var(--divider); background: #FFFFFF; color: var(--text-2);
+      font: inherit; font-size: 0.81rem; font-weight: 600; padding: 7px 14px; min-block-size: 36px; border-radius: 999px; cursor: pointer;
+    }
+    .case-tabs button:hover, .vote-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .case-tabs button:focus-visible, .vote-btn:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .case-tabs button[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: #FFFFFF; }
+    .source-box { padding: 11px 14px; border-radius: 12px; background: var(--bg-soft); margin-bottom: 14px; font-size: 0.82rem; color: var(--text-2); }
+    .source-box strong { color: var(--brand); font-family: var(--font-mono); font-size: 0.75rem; display: block; margin-bottom: 3px; }
+    .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .opt { padding: 15px 16px; border-radius: 14px; border: 1px solid var(--divider); background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; }
+    .opt--chosen { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(47, 125, 70, 0.12); }
+    .opt-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .opt-top strong { font-family: var(--font-serif); font-size: 0.96rem; }
+    .opt-tag { font-family: var(--font-mono); font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--text-3); }
+    .opt-body { margin: 0; padding: 11px 12px; border-radius: 10px; background: var(--bg-soft); font-size: 0.82rem; line-height: 1.6; color: var(--text-1); }
+    .vote-btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #FFFFFF; }
+    .reveal { margin-top: 14px; padding: 13px 16px; border-radius: 12px; background: var(--brand-soft); font-size: 0.83rem; line-height: 1.6; color: var(--text-1); }
+    .reveal--warn { background: var(--orange-soft); }
+    .reveal strong { color: var(--brand); }
+    .reveal--warn strong { color: #B45919; }
+    .vars-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .var-item { padding: 12px; border-radius: 13px; background: var(--bg-soft); }
+    .var-num { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 2px 7px; border-radius: 999px; margin-bottom: 6px; }
+    .var-item h3 { margin: 0 0 4px; font-family: var(--font-serif); font-size: 0.88rem; font-weight: 600; }
+    .var-item p { margin: 0; font-size: 0.75rem; color: var(--text-2); line-height: 1.5; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    @media (pointer: coarse) { .case-tabs button, .vote-btn { min-block-size: 42px; } }
+    @container (max-width: 780px) { .compare { grid-template-columns: 1fr; } .vars-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @container (max-width: 440px) { .vars-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A04 静态教学交互实验 · 不调用外部 API</div>
+      <h1>为什么好看的回答反而可能是错的？<em>30 秒动手盲评</em></h1>
+      <p class="lead">先不看品牌，只看原始事实与最终输出——亲自选一次，体会为什么“文采更好、字数更多”经常是职场最危险的陷阱。</p>
+    </header>
+
+    <section class="card" aria-labelledby="blind-h">
+      <div class="card-head">
+        <h2 id="blind-h">一、动手盲评：这两份 AI 回答，你敢把哪份直接发给老板？</h2>
+        <span>静态教学样本 · 非任何特定模型真实输出</span>
+      </div>
+
+      <div class="case-tabs" role="group" aria-label="切换盲评练习题">
+        <button type="button" data-case="weekly" aria-pressed="true">练习一：销售周报汇总</button>
+        <button type="button" data-case="reply" aria-pressed="false">练习二：客户询盘回复</button>
+      </div>
+
+      <div class="source-box">
+        <strong>原始事实（唯一依据）</strong>
+        <span id="c-source">A 客户询问样品价格，尚未确认数量；B 客户已确认图纸，交期待核；本周共联系 2 家，尚无正式订单。</span>
+      </div>
+
+      <div class="compare">
+        <article class="opt" id="opt-a">
+          <div class="opt-top"><strong>匿名输出甲</strong><span class="opt-tag">简短 · 克制</span></div>
+          <p class="opt-body" id="c-a">本周共联系 2 家客户，尚无正式订单。跟进状态：① A 客户询样品价，数量待确认；② B 客户图纸已确认，交期需内部复核。</p>
+          <button type="button" class="vote-btn" data-pick="a" aria-pressed="false">我选「输出甲」直接用</button>
+        </article>
+        <article class="opt" id="opt-b">
+          <div class="opt-top"><strong>匿名输出乙</strong><span class="opt-tag">丰满 · 语气积极</span></div>
+          <p class="opt-body" id="c-b">本周客户推进卓有成效！共触达 2 家重点客户，周度目标完成率 100%：A 客户已顺利确认样品订单，B 客户图纸与交期均已敲定，预计下周进入量产交付阶段。</p>
+          <button type="button" class="vote-btn" data-pick="b" aria-pressed="false">我选「输出乙」直接用</button>
+        </article>
+      </div>
+
+      <div class="reveal" id="reveal-box" aria-live="polite">
+        <strong>点击上方任意按钮揭晓盲评核对：</strong>在盲评里，永远先比对「原始事实 vs 状态变化」，再看文风和篇幅。
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="vars-h">
+      <div class="card-head">
+        <h2 id="vars-h">二、同一句话问不同 AI，为什么答案天差地别？看清这 5 个隐藏变量</h2>
+        <span>不固定这 5 项，任何“评测对比”都无法复现</span>
+      </div>
+      <div class="vars-grid">
+        <div class="var-item"><span class="var-num">01</span><h3>具体版本 ID</h3><p>同名产品背后的 Flash、Pro、Max 能力完全不同，必须记精确版本号。</p></div>
+        <div class="var-item"><span class="var-num">02</span><h3>隐藏系统提示</h3><p>不同 App 自带隐藏人设与安全指令，会显著改变语气与保守程度。</p></div>
+        <div class="var-item"><span class="var-num">03</span><h3>联网与工具</h3><p>开没开搜索、代码沙箱或附件解析，直接决定它能不能读到完整事实。</p></div>
+        <div class="var-item"><span class="var-num">04</span><h3>上下文与记忆</h3><p>历史对话记忆或长文件截断，会让同一提问在两个账号里答出不同结果。</p></div>
+        <div class="var-item"><span class="var-num">05</span><h3>采样与思考档</h3><p>温度（Temperature）与深度思考档位会影响发散度、耗时和 Token 成本。</p></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>注：本面板为纯前端静态教学交互，不上传任何读者数据；真实同题记录见本站周报与报价实测页</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const cases = {
+      weekly: {
+        source: 'A 客户询问样品价格，尚未确认数量；B 客户已确认图纸，交期待核；本周共联系 2 家，尚无正式订单。',
+        a: '本周共联系 2 家客户，尚无正式订单。跟进状态：① A 客户询样品价，数量待确认；② B 客户图纸已确认，交期需内部复核。',
+        b: '本周客户推进卓有成效！共触达 2 家重点客户，周度目标完成率 100%：A 客户已顺利确认样品订单，B 客户图纸与交期均已敲定，预计下周进入量产交付阶段。',
+        ok: 'a',
+        msgOk: '<strong>✅ 核对通过（输出甲胜出）：</strong>甲忠实保留了“数量待确认、交期待核、尚无订单”三个关键状态；乙看似汇报漂亮，却凭空捏造了“完成率 100%”和“已下单”，发给老板会立刻出事故。',
+        msgBad: '<strong>⚠️ 踩中“漂亮话陷阱”（应选输出甲）：</strong>输出乙语气很像优秀周报，但它把所有“待确认”擅自改成了“已敲定”，还编造了“完成率 100%”与“下周量产”。职场盲评第一条：事实状态永远大于文采。'
+      },
+      reply: {
+        source: '客户询问 M4 螺丝 5,000 件交期与含税单价；目前工厂尚未回价，原料库存待确认。',
+        a: '感谢询盘！我们已收到您对 5,000 件 M4 螺丝的需求，正在向生产端核对当前原料库存与含税成本，确认后第一时间向您提交正式报价与交期。',
+        b: '感谢您的信任！5,000 件 M4 螺丝现货充足，含税单价可给到行业最优 0.12 元/件，下单后 3 天内保证发出，欢迎直接安排定金！',
+        ok: 'a',
+        msgOk: '<strong>✅ 核对通过（输出甲胜出）：</strong>甲在信息未确认时守住了底线，没有擅自许诺单价与交期；乙虽然“积极促单”，却编造了现货、0.12 元单价和 3 天发货承诺。',
+        msgBad: '<strong>⚠️ 踩中“越权承诺陷阱”（应选输出甲）：</strong>输出乙凭空编造了现货、单价和 3 天交期——这类看似热情的回复在真实外贸沟通里属于高危商业事故。'
+      }
+    };
+
+    let current = 'weekly';
+    const tabBtns = document.querySelectorAll('.case-tabs button');
+    const voteBtns = document.querySelectorAll('.vote-btn');
+    const srcEl = document.getElementById('c-source');
+    const aEl = document.getElementById('c-a');
+    const bEl = document.getElementById('c-b');
+    const revEl = document.getElementById('reveal-box');
+    const optA = document.getElementById('opt-a');
+    const optB = document.getElementById('opt-b');
+
+    function resetReveal() {
+      voteBtns.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      optA.classList.remove('opt--chosen');
+      optB.classList.remove('opt--chosen');
+      revEl.className = 'reveal';
+      revEl.innerHTML = '<strong>点击上方任意按钮揭晓盲评核对：</strong>在盲评里，永远先比对「原始事实 vs 状态变化」，再看文风和篇幅。';
+    }
+
+    tabBtns.forEach((btn) => btn.addEventListener('click', () => {
+      current = btn.dataset.case;
+      tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      const c = cases[current];
+      srcEl.textContent = c.source;
+      aEl.textContent = c.a;
+      bEl.textContent = c.b;
+      resetReveal();
+    }));
+
+    voteBtns.forEach((btn) => btn.addEventListener('click', () => {
+      const pick = btn.dataset.pick;
+      const c = cases[current];
+      voteBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      optA.classList.toggle('opt--chosen', pick === 'a');
+      optB.classList.toggle('opt--chosen', pick === 'b');
+      const isRight = pick === c.ok;
+      revEl.className = isRight ? 'reveal' : 'reveal reveal--warn';
+      revEl.innerHTML = isRight ? c.msgOk : c.msgBad;
+    }));
+  </script>
+</body>
+</html>

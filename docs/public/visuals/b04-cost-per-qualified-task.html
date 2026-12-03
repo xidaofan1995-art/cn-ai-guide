@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 订阅、API 与本地部署成本计算器｜桔子哥的AI探索 B04</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .presets button { appearance: none; border: 1px solid var(--divider); background: #FFFFFF; color: var(--text-2); font: inherit; font-size: 0.8rem; font-weight: 600; padding: 6px 13px; min-block-size: 36px; border-radius: 999px; cursor: pointer; }
+    .presets button:hover { border-color: var(--brand); color: var(--brand); }
+    .presets button:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .presets button[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: #FFFFFF; }
+
+    .sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 14px; border-radius: 13px; background: var(--bg-soft); margin-bottom: 16px; }
+    .field { display: grid; gap: 5px; }
+    .field label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-2); font-weight: 600; }
+    .field label output { font-family: var(--font-mono); color: var(--brand); font-weight: 700; }
+    .field input[type="range"] { width: 100%; accent-color: var(--brand); cursor: pointer; }
+    .field small { font-size: 0.71rem; color: var(--text-3); }
+
+    .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .plan { padding: 16px; border-radius: 15px; border: 1px solid var(--divider); background: #FFFFFF; display: flex; flex-direction: column; gap: 7px; }
+    .plan--win { border: 1.5px solid var(--brand); background: linear-gradient(180deg, rgba(234, 244, 230, 0.48) 0%, #FFFFFF 42%); }
+    .p-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .p-top h3 { margin: 0; font-family: var(--font-serif); font-size: 0.96rem; font-weight: 600; }
+    .p-tag { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--text-2); }
+    .plan--win .p-tag { background: var(--brand); color: #FFFFFF; }
+    .big-num { font-family: var(--font-mono); font-size: 1.55rem; font-weight: 700; line-height: 1.2; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .plan--win .big-num { color: var(--brand); }
+    .unit-cost { font-size: 0.78rem; color: var(--text-2); font-family: var(--font-mono); }
+    .unit-cost strong { color: #C2631F; }
+    .plan p { margin: 0; font-size: 0.76rem; color: var(--text-2); line-height: 1.5; }
+
+    .verdict { margin-top: 14px; padding: 12px 15px; border-radius: 12px; background: var(--brand-soft); font-size: 0.82rem; color: var(--text-1); line-height: 1.55; }
+    .verdict strong { color: var(--brand); }
+    .disclaimer { margin: 10px 0 0; font-size: 0.73rem; color: var(--text-3); line-height: 1.5; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    footer a { color: var(--brand); font-weight: 600; text-decoration: none; border-bottom: 1px solid #C8DEC9; }
+    @media (pointer: coarse) { .presets button { min-block-size: 42px; } }
+    @container (max-width: 760px) { .sliders, .results { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 B04 交互算账工具 · 浏览器本地计算（非实时报价）</div>
+      <h1>订阅、API 还是本地部署？先算清<em>「单个合格任务」</em>成本</h1>
+      <p class="lead">不要只比单价：便宜模型如果一次合格率低、返工重试多，或者本地硬件折旧没算进去，月底真实总账反而更贵。</p>
+    </header>
+
+    <section class="card" aria-labelledby="calc-h">
+      <div class="card-head">
+        <h2 id="calc-h">交互式月度成本算例（纯前端演示，假设人民币口径）</h2>
+        <span>公式：单合格任务成本 ＝ 月度总投入 ÷ (尝试次数 N × 合格率 r)</span>
+      </div>
+
+      <div class="presets" role="group" aria-label="选择典型用户画像">
+        <button type="button" data-p="personal" aria-pressed="true">普通职场人（低频对话）</button>
+        <button type="button" data-p="pm" aria-pressed="false">产品经理 / 开发者（中频混合）</button>
+        <button type="button" data-p="startup" aria-pressed="false">外贸小团队 / 批量自动化</button>
+      </div>
+
+      <div class="sliders">
+        <div class="field">
+          <label for="sl-n">每月任务尝试次数 N <output id="out-n">120 次</output></label>
+          <input id="sl-n" type="range" min="50" max="3000" step="50" value="120">
+          <small>含重问、改稿与批量脚本触发</small>
+        </div>
+        <div class="field">
+          <label for="sl-r">一次合格交付率 r <output id="out-r">80%</output></label>
+          <input id="sl-r" type="range" min="40" max="95" step="5" value="80">
+          <small>越低代表返工与废稿越多</small>
+        </div>
+        <div class="field">
+          <label for="sl-api">API 单次估算成本 <output id="out-api">¥0.12 / 次</output></label>
+          <input id="sl-api" type="range" min="0.02" max="1.00" step="0.02" value="0.12">
+          <small>教学假设：含输入、输出与重试均值</small>
+        </div>
+      </div>
+
+      <div class="results" aria-live="polite">
+        <article class="plan" id="card-sub">
+          <div class="p-top"><h3>月度会员订阅</h3><span class="p-tag" id="tag-sub">省心包月</span></div>
+          <div class="big-num" id="m-sub">¥145 / 月</div>
+          <div class="unit-cost">约 <strong id="u-sub">¥1.51</strong> / 合格任务</div>
+          <p>按 1 份主力个人订阅参考估算（假设 ¥145/月）。高频手聊省心，但难以程序化批处理。</p>
+        </article>
+
+        <article class="plan plan--win" id="card-api">
+          <div class="p-top"><h3>按量调用 API</h3><span class="p-tag" id="tag-api">当前更省</span></div>
+          <div class="big-num" id="m-api">¥14.4 / 月</div>
+          <div class="unit-cost">约 <strong id="u-api">¥0.15</strong> / 合格任务</div>
+          <p>用多少付多少，支持缓存与高低档混用；适合脚本批处理、产品集成与对接智能体。</p>
+        </article>
+
+        <article class="plan" id="card-loc">
+          <div class="p-top"><h3>本地部署模型</h3><span class="p-tag" id="tag-loc">隐私优先</span></div>
+          <div class="big-num" id="m-loc">¥260 / 月</div>
+          <div class="unit-cost">约 <strong id="u-loc">¥2.71</strong> / 合格任务</div>
+          <p>假设设备折旧（¥8,000 按 36 月分摊 ≈ ¥222）＋电费与维护 ≈ ¥260/月。核心价值是隐私与离线，而非免费。</p>
+        </article>
+      </div>
+
+      <div class="verdict" id="verdict" aria-live="polite">
+        <strong>算账结论：</strong>在当前 120 次/月、80% 合格率下（产出 96 个合格任务），<strong>按量 API 账面最省</strong>；但如果平时只需网页手聊不想配客户端，选 1 个主力订阅（或国产免费＋轻量订阅）往往人工时间更划算。
+      </div>
+
+      <p class="disclaimer">⚠️ <strong>口径声明</strong>：上方数值均为可自由调节的教学假设，不含税费、模型能力上限差异及复杂多轮推理暴涨。正式采购请核对官方价目页并按同一币种代入计算。</p>
+    </section>
+
+    <footer>
+      <span>官方计费入口：<a href="https://openai.com/api/pricing/" target="_blank" rel="noopener noreferrer">OpenAI Pricing ↗</a> · <a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/" target="_blank" rel="noopener noreferrer">DeepSeek ↗</a> · <a href="https://artificialanalysis.ai/methodology" target="_blank" rel="noopener noreferrer">AA 成本口径 ↗</a></span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const slN = document.getElementById('sl-n'), slR = document.getElementById('sl-r'), slApi = document.getElementById('sl-api');
+    const outN = document.getElementById('out-n'), outR = document.getElementById('out-r'), outApi = document.getElementById('out-api');
+    const mSub = document.getElementById('m-sub'), uSub = document.getElementById('u-sub');
+    const mApi = document.getElementById('m-api'), uApi = document.getElementById('u-api');
+    const mLoc = document.getElementById('m-loc'), uLoc = document.getElementById('u-loc');
+    const cSub = document.getElementById('card-sub'), cApi = document.getElementById('card-api'), cLoc = document.getElementById('card-loc');
+    const tSub = document.getElementById('tag-sub'), tApi = document.getElementById('tag-api'), tLoc = document.getElementById('tag-loc');
+    const verdict = document.getElementById('verdict');
+    const presetBtns = document.querySelectorAll('.presets button');
+
+    const presets = {
+      personal: { n: 120, r: 80, api: 0.12 },
+      pm: { n: 600, r: 75, api: 0.24 },
+      startup: { n: 2200, r: 70, api: 0.18 }
+    };
+
+    function update() {
+      const n = Number(slN.value), r = Number(slR.value) / 100, apiUnit = Number(slApi.value);
+      const okCount = Math.max(1, Math.round(n * r));
+      outN.textContent = `${n} 次`;
+      outR.textContent = `${Math.round(r * 100)}%`;
+      outApi.textContent = `¥${apiUnit.toFixed(2)} / 次`;
+
+      const subMonth = 145;
+      const apiMonth = n * apiUnit;
+      const locMonth = 260;
+
+      mSub.textContent = `¥${subMonth.toFixed(0)} / 月`;
+      uSub.textContent = `¥${(subMonth / okCount).toFixed(2)}`;
+      mApi.textContent = `¥${apiMonth.toFixed(1)} / 月`;
+      uApi.textContent = `¥${(apiMonth / okCount).toFixed(2)}`;
+      mLoc.textContent = `¥${locMonth.toFixed(0)} / 月`;
+      uLoc.textContent = `¥${(locMonth / okCount).toFixed(2)}`;
+
+      const minCost = Math.min(subMonth, apiMonth, locMonth);
+      [cSub, cApi, cLoc].forEach((c) => c.classList.remove('plan--win'));
+      tSub.textContent = '包月上限'; tApi.textContent = '按量弹性'; tLoc.textContent = '隐私优先';
+
+      if (apiMonth === minCost) {
+        cApi.classList.add('plan--win'); tApi.textContent = '账面更省 ★';
+      } else if (subMonth === minCost) {
+        cSub.classList.add('plan--win'); tSub.textContent = '账面更省 ★';
+      } else {
+        cLoc.classList.add('plan--win'); tLoc.textContent = '高频摊薄 ★';
+      }
+
+      const tip = apiMonth < subMonth
+        ? '<strong>按量 API 账面更低</strong>（若不需要程序批处理，也可对照免费/轻量订阅省去配置时间）。'
+        : (subMonth <= locMonth
+          ? '<strong>主力月度订阅更稳妥</strong>（高频手工对话防账单暴涨；如需自动化仍需配合 API）。'
+          : '<strong>高频批量场景下本地折旧开始摊薄</strong>，但务必同时验收本地模型的真实合格率与运维成本。');
+      verdict.innerHTML = `<strong>算账结论（${n} 次尝试 × ${Math.round(r*100)}% 合格 ＝ ${okCount} 个合格任务）：</strong>${tip}`;
+    }
+
+    [slN, slR, slApi].forEach((el) => el.addEventListener('input', update));
+    presetBtns.forEach((btn) => btn.addEventListener('click', () => {
+      presetBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      const p = presets[btn.dataset.p];
+      slN.value = p.n; slR.value = p.r; slApi.value = p.api;
+      update();
+    }));
+    update();
+  </script>
+</body>
+</html>

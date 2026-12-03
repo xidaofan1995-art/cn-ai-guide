@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>国产大模型硬规格与月度真实账单模拟｜桔子哥的AI探索 A02</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF;
+      --bg-soft: #F6F7F6;
+      --text-1: #1D1F1C;
+      --text-2: #4A5548;
+      --text-3: #8A9188;
+      --divider: #ECEEEA;
+      --brand: #2F7D46;
+      --brand-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --track: #EFF1EE;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: clamp(18px, 3.5dvw, 36px);
+      background: var(--bg);
+      color: var(--text-1);
+      font: 400 14.5px/1.6 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      container-type: inline-size;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.98rem);
+      font-weight: 600;
+      line-height: 1.28;
+    }
+
+    h1 em { font-style: normal; color: var(--brand); }
+
+    .lead {
+      margin: 0 0 22px;
+      color: var(--text-2);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.04rem;
+      font-weight: 600;
+    }
+
+    .card-head span {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    .six-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .fam {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--bg-soft);
+      display: grid;
+      gap: 5px;
+      align-content: start;
+    }
+
+    .fam-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fam-top strong { font-size: 0.92rem; color: var(--text-1); }
+
+    .pill {
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pill--open { background: var(--brand-soft); color: var(--brand); }
+    .pill--cloud { background: var(--orange-soft); color: #B45919; }
+    .pill--blue { background: var(--blue-soft); color: var(--blue); }
+
+    .ver {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--brand);
+    }
+
+    .fam p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    .plus-two {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px dashed #D3D8D1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      font-size: 0.79rem;
+      color: var(--text-2);
+    }
+
+    .plus-two strong { color: var(--text-1); }
+
+    /* Simulator */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      margin-bottom: 16px;
+      padding: 11px 14px;
+      background: var(--bg-soft);
+      border-radius: 13px;
+    }
+
+    .controls-label {
+      font-size: 0.8rem;
+      color: var(--text-2);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-group button {
+      appearance: none;
+      border: 1px solid var(--divider);
+      background: #FFFFFF;
+      color: var(--text-2);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      min-block-size: 34px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color .15s, color .15s, border-color .15s;
+    }
+
+    .btn-group button:hover { border-color: var(--brand); color: var(--brand); }
+    .btn-group button:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .btn-group button[aria-pressed="true"] {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #FFFFFF;
+    }
+
+    .bills { display: grid; gap: 10px; }
+
+    .bill-row {
+      display: grid;
+      grid-template-columns: minmax(195px, 1.1fr) minmax(0, 1.25fr) 104px;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--divider);
+      background: #FFFFFF;
+    }
+
+    .bill-row--best {
+      border-color: #C3DFC8;
+      background: linear-gradient(90deg, rgba(234, 244, 230, 0.55) 0%, #FFFFFF 42%);
+    }
+
+    .b-meta strong { display: block; font-size: 0.87rem; color: var(--text-1); }
+    .b-meta small { display: block; font-size: 0.74rem; color: var(--text-3); }
+
+    .track {
+      height: 11px;
+      background: var(--track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .fill--orange { background: var(--orange); }
+    .fill--blue { background: var(--blue); }
+    .fill--green { background: var(--brand); }
+
+    .b-price {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .b-price strong { display: block; font-size: 1rem; color: var(--text-1); }
+    .bill-row--best .b-price strong { color: var(--brand); }
+    .b-price span { font-size: 0.72rem; font-family: var(--font-sans); font-weight: 600; color: #C2631F; }
+    .bill-row--best .b-price span { color: var(--brand); }
+
+    .takeaway {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: var(--brand-soft);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-1);
+    }
+
+    .takeaway strong { color: var(--brand); }
+
+    .note {
+      margin: 10px 0 0;
+      font-size: 0.74rem;
+      color: var(--text-3);
+      line-height: 1.55;
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 14px;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    footer a {
+      color: var(--brand);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid #C8DEC9;
+    }
+    footer a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+    @media (pointer: coarse) {
+      .btn-group button { min-block-size: 40px; }
+    }
+
+    @container (max-width: 720px) {
+      .six-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bill-row { grid-template-columns: minmax(0, 1fr) 96px; gap: 6px 10px; }
+      .b-meta { grid-column: 1 / -1; }
+    }
+
+    @container (max-width: 460px) {
+      .six-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A02 国产全景与真实算账 · 2026-12-01</div>
+      <h1>别只看标牌单价：跑 1,000 份文档，3 种策略账单差<em>近 5 倍</em></h1>
+      <p class="lead">先用「6+2 速查卡」锁定国产主力，再用下方真实业务量算一笔账——看清<strong>档位分层 + 上下文缓存</strong>如何把月账单压到一杯咖啡钱。</p>
+    </header>
+
+    <section class="card" aria-labelledby="six-h">
+      <div class="card-head">
+        <h2 id="six-h">一、国产 6 大主力速查（＋2 家特色观察）</h2>
+        <span>官网公开路线 · 2026-12-01</span>
+      </div>
+
+      <div class="six-grid">
+        <article class="fam">
+          <div class="fam-top"><strong>DeepSeek</strong><span class="pill pill--open">开放权重＋API</span></div>
+          <div class="ver">V4.1 Flash · V4 Pro</div>
+          <p>逻辑推理与代码性价比标杆；支持缓存命中与峰谷计费，读图需核对版本。</p>
+        </article>
+        <article class="fam">
+          <div class="fam-top"><strong>通义千问 Qwen</strong><span class="pill pill--open">全尺寸开源＋旗舰</span></div>
+          <div class="ver">Qwen 3.8 Flash · Qwen 4 Max</div>
+          <p>全能企业底座，擅长图文混排、后端工程与 RAG；百炼支持企业对公开票。</p>
+        </article>
+        <article class="fam">
+          <div class="fam-top"><strong>豆包 Seed</strong><span class="pill pill--cloud">云端托管为主</span></div>
+          <div class="ver">Seed 2.1 Lite · Pro</div>
+          <p>国民 C 端交互流畅、中文润色与多模态顺滑；火山方舟高并发稳定。</p>
+        </article>
+        <article class="fam">
+          <div class="fam-top"><strong>Kimi</strong><span class="pill pill--blue">API＋部分开放</span></div>
+          <div class="ver">Kimi K3 · K3.1 Pro</div>
+          <p>超长文档专家，擅长几十万字 PDF、财报与合同分段提取和原文溯源。</p>
+        </article>
+        <article class="fam">
+          <div class="fam-top"><strong>智谱 GLM</strong><span class="pill pill--blue">开源小模型＋私有化</span></div>
+          <div class="ver">GLM 5.3 · GLM-5</div>
+          <p>偏向复杂多步规划、Agent 工具调用与金融、制造、政务私有化交付。</p>
+        </article>
+        <article class="fam">
+          <div class="fam-top"><strong>MiniMax</strong><span class="pill pill--blue">低延迟多模态</span></div>
+          <div class="ver">MiniMax M3.1 Flash</div>
+          <p>音视频、图片与说明文字混合整理敏捷，适合高频低延迟交互。</p>
+        </article>
+      </div>
+
+      <div class="plus-two">
+        <span><strong>特色观察＋2：</strong></span>
+        <span><strong>阶跃星辰 Step 5 Preview</strong>（产品铭牌/包装图结构化）</span>
+        <span><strong>小米 MiMo V2.6 Pro Ultraspeed</strong>（高速响应表格与代码对照）</span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="sim-h">
+      <div class="card-head">
+        <h2 id="sim-h">二、月度真实业务账单模拟器（外贸 / 办公文档处理）</h2>
+        <span>点击切换业务量，实时算账</span>
+      </div>
+
+      <div class="controls">
+        <span class="controls-label">每月文档量（约 5,000 字/份 ≈ 1万输入 + 2千输出 Token）</span>
+        <div class="btn-group" role="group" aria-label="选择每月文档量">
+          <button type="button" data-docs="100" aria-pressed="false">100 份 · 个人</button>
+          <button type="button" data-docs="1000" aria-pressed="true">1,000 份 · 小团队</button>
+          <button type="button" data-docs="5000" aria-pressed="false">5,000 份 · 企业</button>
+        </div>
+      </div>
+
+      <div class="bills" aria-live="polite">
+        <div class="bill-row">
+          <div class="b-meta">
+            <strong>策略 ① 全程无脑开旗舰（无缓存）</strong>
+            <small>100% 旗舰档｜参考价 ¥4/M 输入 + ¥12/M 输出</small>
+          </div>
+          <div class="track" aria-hidden="true"><span class="fill fill--orange" style="width:100%"></span></div>
+          <div class="b-price"><strong id="p1">¥64.0 / 月</strong><span>基准对比</span></div>
+        </div>
+
+        <div class="bill-row">
+          <div class="b-meta">
+            <strong>策略 ② 旗舰档 + 上下文缓存（70% 命中）</strong>
+            <small>重复系统指令与知识库命中缓存按 10% 输入计费</small>
+          </div>
+          <div class="track" aria-hidden="true"><span class="fill fill--blue" id="b2" style="width:60.6%"></span></div>
+          <div class="b-price"><strong id="p2">¥38.8 / 月</strong><span>立省 39%</span></div>
+        </div>
+
+        <div class="bill-row bill-row--best">
+          <div class="b-meta">
+            <strong>策略 ③ 80% 走 Flash + 20% 难题走旗舰（含缓存）</strong>
+            <small>Flash 参考价 ¥1/M 输入 + ¥2/M 输出，兼顾速度与关键决策质量</small>
+          </div>
+          <div class="track" aria-hidden="true"><span class="fill fill--green" id="b3" style="width:21.4%"></span></div>
+          <div class="b-price"><strong id="p3">¥13.7 / 月</strong><span>立省 79% ★</span></div>
+        </div>
+      </div>
+
+      <div class="takeaway" id="summary" aria-live="polite">
+        <strong>体感换算（1,000 份/月）：</strong>策略 ③ 仅需约 <strong>¥13.7 / 月</strong>（不到 1 杯咖啡钱），比全程开旗舰每月少花 <strong>¥50.3</strong>。真正省钱的不是“只找最便宜的模型”，而是<strong>高低搭配 + 命中缓存</strong>。
+      </div>
+
+      <p class="note">⚠️ 教学演示基准价取自 2026 年底国产主流 API（DeepSeek / 阿里云百炼 / 火山方舟）公开区间，用于说明降本比例；正式采购请以官网当日价目表为准。</p>
+    </section>
+
+    <footer>
+      <span>官方核查：<a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/" target="_blank" rel="noopener noreferrer">DeepSeek ↗</a> · <a href="https://help.aliyun.com/zh/model-studio/model-pricing" target="_blank" rel="noopener noreferrer">阿里云百炼 ↗</a> · <a href="https://console.volcengine.com/ark/region:cn-beijing/docs/model-release-announcement" target="_blank" rel="noopener noreferrer">火山方舟 ↗</a></span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const btns = document.querySelectorAll('.btn-group button');
+    const p1 = document.getElementById('p1');
+    const p2 = document.getElementById('p2');
+    const p3 = document.getElementById('p3');
+    const b2 = document.getElementById('b2');
+    const b3 = document.getElementById('b3');
+    const summary = document.getElementById('summary');
+
+    function calc(docs) {
+      const inM = docs * 0.01;
+      const outM = docs * 0.002;
+      const c1 = inM * 4 + outM * 12;
+      const c2 = inM * (0.7 * 0.4 + 0.3 * 4) + outM * 12;
+      const c3 = (inM * 0.8) * (0.7 * 0.1 + 0.3 * 1) + (outM * 0.8) * 2 + c2 * 0.2;
+
+      p1.textContent = `¥${c1.toFixed(1)} / 月`;
+      p2.textContent = `¥${c2.toFixed(1)} / 月`;
+      p3.textContent = `¥${c3.toFixed(1)} / 月`;
+      b2.style.width = `${(c2 / c1 * 100).toFixed(1)}%`;
+      b3.style.width = `${(c3 / c1 * 100).toFixed(1)}%`;
+
+      const saved = (c1 - c3).toFixed(1);
+      const cups = c3 < 15 ? '不到 1 杯咖啡钱' : `约 ${Math.max(1, Math.round(c3 / 15))} 杯咖啡钱`;
+      summary.innerHTML = `<strong>体感换算（${docs.toLocaleString()} 份/月）：</strong>策略 ③ 仅需约 <strong>¥${c3.toFixed(1)} / 月</strong>（${cups}），比全程开旗舰每月少花 <strong>¥${saved}</strong>。真正省钱的不是“只找最便宜的模型”，而是<strong>高低搭配 + 命中缓存</strong>。`;
+    }
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btns.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        btn.setAttribute('aria-pressed', 'true');
+        calc(Number(btn.dataset.docs));
+      });
+    });
+  </script>
+</body>
+</html>

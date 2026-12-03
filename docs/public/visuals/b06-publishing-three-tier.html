@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B06 · 个人知识网站三层发布架构：Notion × GitHub × 独立站</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.5px; color: var(--muted); }
+
+    .pipe {
+      display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px;
+      align-items: stretch; margin-bottom: 14px;
+    }
+    .tier {
+      border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+      background: var(--surface); display: flex; flex-direction: column; gap: 8px;
+    }
+    .tier.t1 { background: var(--blue-soft); border-color: rgba(91,127,166,.26); }
+    .tier.t2 { background: var(--green-soft); border-color: rgba(47,125,70,.28); }
+    .tier.t3 { background: var(--orange-soft); border-color: rgba(232,133,61,.28); }
+    .tier-badge {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600;
+      display: inline-block; padding: 3px 9px; border-radius: 999px; width: fit-content;
+      background: var(--bg);
+    }
+    .t1 .tier-badge { color: var(--blue); }
+    .t2 .tier-badge { color: var(--green); }
+    .t3 .tier-badge { color: var(--orange); }
+    .tier h3 { font-size: 16px; font-weight: 700; }
+    .tier p { font-size: 12.8px; color: var(--ink-2); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+    .chip {
+      font-size: 11.5px; background: var(--bg); border: 1px solid var(--line);
+      padding: 2px 8px; border-radius: 999px; color: var(--ink-2);
+    }
+    .arrow {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--green); text-align: center;
+      gap: 4px; min-width: 58px;
+    }
+    .gate-pill {
+      background: var(--red-soft); color: var(--red); border: 1px solid rgba(196,69,54,.3);
+      padding: 3px 7px; border-radius: 8px; font-size: 11px;
+    }
+    .loop-bar {
+      background: var(--surface); border: 1px dashed var(--line-strong);
+      border-radius: 10px; padding: 10px 14px; font-size: 12.8px; color: var(--ink-2);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .loop-bar strong { color: var(--green); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .tab[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFF; }
+
+    .matrix { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .matrix th {
+      text-align: left; padding: 10px 12px; background: var(--green-soft);
+      color: var(--green); font-weight: 700; border-bottom: 1px solid var(--line);
+    }
+    .matrix th:first-child { border-radius: 10px 0 0 0; }
+    .matrix th:last-child { border-radius: 0 10px 0 0; }
+    .matrix td { padding: 11px 12px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
+    .matrix tr.active { background: #F7FBF7; }
+    .matrix tr.active td:first-child { color: var(--green); font-weight: 700; }
+    .matrix tr.dim { opacity: 0.48; }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+
+    @container (max-width: 740px) {
+      .pipe { grid-template-columns: 1fr; }
+      .arrow { flex-direction: row; padding: 4px 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 B06 内容发布架构 · 编辑、版本与展示彻底解耦</div>
+    <h1>文章越写越多越难管？<span>三层单向发布架构</span>让网站越做越轻</h1>
+    <p class="subtitle">把网站当成图书馆：每本书（文章 Markdown）正文不同，但书架、索引与阅读设施统一复用——绝不让每写一篇文章变成一次重新建站。</p>
+
+    <section class="card" aria-label="Notion到GitHub再到独立站的三层单向发布架构">
+      <div class="sec-head">
+        <div class="sec-title">一、三层单向发布链路（禁止双向任意覆写）</div>
+        <div class="sec-note">已核事实：本站现为 VitePress 1.x；Notion 自动导出回写为拟建能力</div>
+      </div>
+
+      <div class="pipe">
+        <article class="tier t1">
+          <span class="tier-badge">LAYER 01 · 内容编辑部</span>
+          <h3>Notion 工作台</h3>
+          <p>承接选题库、作者原始想法、多 AI 草稿修订与版本审阅，保留内部评论与未公开草稿。</p>
+          <div class="chips"><span class="chip">人读协作</span><span class="chip">审稿留痕</span><span class="chip">不直连公网流量</span></div>
+        </article>
+
+        <div class="arrow">
+          <span class="gate-pill">人工批准<br/>具体版本</span>
+          <span>──▶</span>
+        </div>
+
+        <article class="tier t2">
+          <span class="tier-badge">LAYER 02 · 正式版本库</span>
+          <h3>GitHub 仓库</h3>
+          <p>只存放<strong>已批准公开</strong>的 Markdown、图表资产与白名单交互组件，支持完整 Diff 与一键回滚。</p>
+          <div class="chips"><span class="chip">稳定 slug</span><span class="chip">构建校验</span><span class="chip">可审计回滚</span></div>
+        </article>
+
+        <div class="arrow">
+          <span>自动构建<br/>静态部署</span>
+          <span>──▶</span>
+        </div>
+
+        <article class="tier t3">
+          <span class="tier-badge">LAYER 03 · 公开展厅</span>
+          <h3>VitePress 独立站</h3>
+          <p>统一排版样式、全站检索与知识图谱导航；Notion 偶发离线时，已部署静态页依然可流畅阅读。</p>
+          <div class="chips"><span class="chip">统一设计系统</span><span class="chip">交互组件</span><span class="chip">高速静态页</span></div>
+        </article>
+      </div>
+
+      <div class="loop-bar">
+        <span><strong>🔁 闭环回写：</strong>部署成功并核验页面后，回写上线 URL、提交 ID 与版本号至 Notion；构建失败则保留线上旧版。</span>
+        <span>原则：起步手动同步跑通，再做 API 自动化</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="三种个人知识网站方案对比">
+      <div class="sec-head">
+        <div class="sec-title">二、按你当前阶段，对比 3 种常见建站路线</div>
+        <div class="sec-note">没有绝对优劣，只看协作与交互复杂度</div>
+      </div>
+
+      <div class="tabs" role="group" aria-label="路线高亮切换">
+        <button class="tab" type="button" data-row="all" aria-pressed="true">查看全部对比</button>
+        <button class="tab" type="button" data-row="r1" aria-pressed="false">只写少量技术笔记</button>
+        <button class="tab" type="button" data-row="r2" aria-pressed="false">最快分享公开文档</button>
+        <button class="tab" type="button" data-row="r3" aria-pressed="false">长期多 AI 知识站 ★</button>
+      </div>
+
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th style="width:22%">方案</th>
+            <th style="width:24%">编辑与审稿</th>
+            <th style="width:28%">自由度与维护限制</th>
+            <th style="width:26%">最适合谁</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="r1">
+            <td>直接写网页 / Markdown</td>
+            <td>技术作者单人顺手；非技术审稿不便</td>
+            <td>页面与交互自由度最高；多 AI 协作易互相覆盖</td>
+            <td>少量文章、偏个人开发博客</td>
+          </tr>
+          <tr id="r2">
+            <td>Notion Site / 直接渲染</td>
+            <td>所见即所得，搭建零门槛</td>
+            <td>样式与交互能力受限；需关注缓存、权限与实时依赖</td>
+            <td>轻量公开笔记、内部文档库</td>
+          </tr>
+          <tr id="r3" class="active">
+            <td>Notion → GitHub → 静态站</td>
+            <td>编辑与正式发布彻底隔离，可审批</td>
+            <td>初期需定转换规范与组件白名单；长期维护最稳</td>
+            <td>长期可视化知识站、多 AI 审稿协作</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer">
+      <span>参考：<a href="https://vitepress.dev/guide/what-is-vitepress" target="_blank" rel="noopener">VitePress ↗</a> · <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages" target="_blank" rel="noopener">GitHub Pages Actions ↗</a> · <a href="https://developers.notion.com/" target="_blank" rel="noopener">Notion API ↗</a>（2026-11-27 核验）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const rows = ['r1', 'r2', 'r3'].map(id => document.getElementById(id));
+    tabs.forEach(t => {
+      t.addEventListener('click', () => {
+        tabs.forEach(x => x.setAttribute('aria-pressed', x === t ? 'true' : 'false'));
+        const target = t.dataset.row;
+        rows.forEach(r => {
+          if (target === 'all') {
+            r.classList.remove('dim');
+            r.classList.toggle('active', r.id === 'r3');
+          } else {
+            r.classList.toggle('active', r.id === target);
+            r.classList.toggle('dim', r.id !== target);
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

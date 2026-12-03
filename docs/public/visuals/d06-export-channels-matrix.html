@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D06 · 外贸 5 大获客渠道全景账本：成本、周期与 AI 提效角色</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .pill[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFF; }
+
+    .tbl { width: 100%; border-collapse: collapse; font-size: 12.8px; margin-bottom: 14px; }
+    .tbl th {
+      text-align: left; padding: 10px 11px; background: var(--green-soft);
+      color: var(--green); font-weight: 700; border-bottom: 1px solid var(--line);
+    }
+    .tbl th:first-child { border-radius: 10px 0 0 0; }
+    .tbl th:last-child { border-radius: 0 10px 0 0; }
+    .tbl td { padding: 11px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
+    .tbl tr.hl { background: #F6FBF6; }
+    .tbl tr.hl td:first-child { color: var(--green); font-weight: 700; }
+    .tbl tr.dim { opacity: 0.44; }
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px; margin-top: 4px;
+      background: var(--surface); color: var(--ink-2);
+    }
+    .tbl tr.hl .tag { background: var(--green); color: #FFF; }
+
+    .combo-bar {
+      background: var(--green-soft); border: 1px solid rgba(47,125,70,.24);
+      border-radius: 12px; padding: 12px 15px; font-size: 13.2px; color: var(--ink);
+    }
+    .combo-bar strong { color: var(--green); }
+
+    .ledger {
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: center;
+    }
+    .formula-box {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 15px 16px;
+    }
+    .formula-box .f {
+      font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600;
+      color: var(--green); margin-bottom: 6px;
+    }
+    .formula-box p { font-size: 12.6px; color: var(--ink-2); }
+
+    .ai-stance {
+      background: var(--orange-soft); border: 1px solid rgba(232,133,61,.26);
+      border-radius: 14px; padding: 15px 16px; font-size: 12.8px; color: var(--ink);
+    }
+    .ai-stance strong { color: #B55B19; display: block; margin-bottom: 4px; }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+
+    @container (max-width: 740px) {
+      .ledger { grid-template-columns: 1fr; }
+      .tbl { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 D06 渠道选型全景 · AI 是提效工具，不是独立渠道</div>
+    <h1>外贸预算和时间有限，<span>5 大获客渠道该先投哪几个？</span></h1>
+    <p class="subtitle">没有“稳赚成交”的单一渠道。按你的产品类型、客单价和团队人力点击下方场景，高亮更务实的起步组合，并用同一本账算清「单个有效询盘成本」。</p>
+
+    <section class="card" aria-label="外贸五大获客渠道同口径对比矩阵">
+      <div class="sec-head">
+        <div class="sec-title">一、点选你的业务画像：高亮匹配的主力渠道组合</div>
+        <div class="sec-note">以下为定性成本结构与周期特征，非固定报价（⚠️ 具体费用采购前复核）</div>
+      </div>
+
+      <div class="pills" role="group" aria-label="业务类型筛选">
+        <button class="pill" type="button" data-c="all" aria-pressed="true">查看全部 5 渠道</button>
+        <button class="pill" type="button" data-c="std" aria-pressed="false">① 标准化现货 / 中低客单</button>
+        <button class="pill" type="button" data-c="oem" aria-pressed="false">② 高客单非标定制 B2B ★</button>
+        <button class="pill" type="button" data-c="brand" aria-pressed="false">③ 自主品牌 / 长期复购</button>
+      </div>
+
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th style="width:18%">获客渠道</th>
+            <th style="width:22%">真实成本构成</th>
+            <th style="width:18%">见效周期特征</th>
+            <th style="width:20%">对人与证据的要求</th>
+            <th style="width:22%">AI 的真实提效位</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="ch-b2b">
+            <td><strong>B2B 平台</strong><br/><span class="tag">存量流量入口</span></td>
+            <td>年费入驻 + 广告竞价 + 专职运营人力</td>
+            <td>有现成流量，但询盘快慢与比价强度波动大</td>
+            <td>快速响应、筛假询盘、抗住同质化压价</td>
+            <td>快速归类询盘、提取规格缺项、起草多语种回复</td>
+          </tr>
+          <tr id="ch-seo">
+            <td><strong>独立站 + SEO</strong><br/><span class="tag">长期信任资产</span></td>
+            <td>建站维护 + 专业技术内容 + 转化追踪</td>
+            <td>慢热复利型，通常需要数月以上持续积累</td>
+            <td>真实产品/工厂证据与解决问题的专业内容</td>
+            <td>整理客户搜索意图、辅助结构化产品页与 FAQ 草稿</td>
+          </tr>
+          <tr id="ch-li">
+            <td><strong>LinkedIn 等社媒</strong><br/><span class="tag">关系与信任渐进</span></td>
+            <td>内容策划时间 + 长期互动 + 可选广告费</td>
+            <td>信任建立渐进，不适合一上来硬推报价单</td>
+            <td>真实专业身份、持续行业输出与一对一沟通</td>
+            <td>提炼行业洞察帖文框架、整理目标公司动态摘要</td>
+          </tr>
+          <tr id="ch-cold">
+            <td><strong>合法数据 + 开发信</strong><br/><span class="tag">精准小批测试</span></td>
+            <td>数据源费用 + 核验工时 + 邮件发送工具</td>
+            <td>启动快，可小批量快速验证话术与 ICP 匹配</td>
+            <td>严格主体核验、合规边界与多轮耐心跟进</td>
+            <td>清洗名单、核验官网应用匹配、生成 1 对 1 个性化草稿</td>
+          </tr>
+          <tr id="ch-expo">
+            <td><strong>海外 / 行业展会</strong><br/><span class="tag">高密度面对面</span></td>
+            <td>展位 + 差旅 + 样品搭建 + 团队时间</td>
+            <td>现场集中接触，但会后转化周期依行业不定</td>
+            <td>当面技术沟通、现场结构化建档与展后快跟</td>
+            <td>展前目标买家预研、展后名片/录音结构化进 CRM</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="combo-bar" id="comboMsg">
+        <strong>组合原则：</strong>高客单复杂 B2B 往往需要<strong>“多次跨触点建立信任”</strong>（例如开发信/社媒首触 → 独立站专业案例背书 → 展会面对面看样），不要幻想只靠群发或单一平台解决所有成交。
+      </div>
+    </section>
+
+    <section class="card" aria-label="统一有效询盘成本账本与AI定位">
+      <div class="ledger">
+        <div class="formula-box">
+          <div class="f">每个有效询盘成本 = (现金支出 + 人工工时 + 样品差旅) ÷ 符合 ICP 且已核验询盘数</div>
+          <p>五个渠道必须放在<strong>同一本账</strong>里复盘：连续记录首触、有效询盘、报价、成交毛利与成交周期，绝不能把「曝光量 / 点击量 / 未核验名单数」当成业绩。</p>
+        </div>
+        <div class="ai-stance">
+          <strong>⚠️ 拒绝“AI 全自动获客神器”幻觉</strong>
+          AI 是放大专业度与整理效率的杠杆，不能替代真实产品力、主体核验与目标市场合规审查（法规红线见 D08）。
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>定性对比与成本核算框架（无未经确认的固定报价，具体平台与展会费用采购前请复核）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const COMBOS = {
+      all: {
+        hl: [],
+        msg: '<strong>组合原则：</strong>高客单复杂 B2B 往往需要<strong>“多次跨触点建立信任”</strong>（例如开发信/社媒首触 → 独立站专业案例背书 → 展会面对面看样），不要幻想只靠群发或单一平台解决所有成交。'
+      },
+      std: {
+        hl: ['ch-b2b', 'ch-cold'],
+        msg: '<strong>标准化现货 / 中低客单建议：</strong>可优先在 <strong>B2B 平台</strong> 承接现成比价流量，配合小规模 <strong>合法数据 + 开发信</strong> 精准补漏；重点严控广告费与人工筛假询盘工时。'
+      },
+      oem: {
+        hl: ['ch-cold', 'ch-seo', 'ch-li', 'ch-expo'],
+        msg: '<strong>高客单非标定制 B2B 建议（构造示例）：</strong>预算有限时，先用 <strong>公开名录/合法数据 + 精准开发信</strong> 触达匹配应用，同步用 <strong>独立站专业工艺案例 + LinkedIn</strong> 建立信任；目标买家高度集中且能算清投入时再叠加 <strong>行业展会</strong>。'
+      },
+      brand: {
+        hl: ['ch-seo', 'ch-li', 'ch-expo'],
+        msg: '<strong>自主品牌 / 长期复购建议：</strong>把长期精力沉淀在 <strong>独立站专业内容 + 社媒信任关系</strong> 与售后口碑上，再配合关键区域 <strong>专业展会</strong> 签代理/渠道商，避免长期陷入纯低价平台内卷。'
+      }
+    };
+    const pills = document.querySelectorAll('.pill');
+    const rows = ['ch-b2b', 'ch-seo', 'ch-li', 'ch-cold', 'ch-expo'].map(id => document.getElementById(id));
+    pills.forEach(b => {
+      b.addEventListener('click', () => {
+        pills.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        const cfg = COMBOS[b.dataset.c];
+        rows.forEach(r => {
+          const isHl = cfg.hl.includes(r.id);
+          r.classList.toggle('hl', isHl);
+          r.classList.toggle('dim', cfg.hl.length > 0 && !isHl);
+        });
+        document.getElementById('comboMsg').innerHTML = cfg.msg;
+      });
+    });
+  </script>
+</body>
+</html>

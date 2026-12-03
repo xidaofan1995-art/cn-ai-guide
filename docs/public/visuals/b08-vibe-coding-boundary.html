@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B08 · Vibe Coding 能力边界图：能做出什么 vs 必找工程师</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .step {
+      border: 1px solid var(--line); border-radius: 14px; padding: 15px;
+      background: var(--surface); display: flex; flex-direction: column; gap: 8px;
+    }
+    .step.s4 { background: var(--red-soft); border-color: rgba(196,69,54,.3); }
+    .lv {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; width: fit-content;
+    }
+    .lv1 { background: var(--green-soft); color: var(--green); }
+    .lv2 { background: var(--blue-soft); color: var(--blue); }
+    .lv3 { background: var(--orange-soft); color: var(--orange); }
+    .lv4 { background: var(--bg); color: var(--red); border: 1px solid rgba(196,69,54,.3); }
+    .step h3 { font-size: 15px; font-weight: 700; }
+    .step p { font-size: 12.5px; color: var(--ink-2); }
+    .owner {
+      margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line-strong);
+      font-size: 12px; color: var(--ink);
+    }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .fbtn {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 12.8px; font-weight: 600;
+      padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .fbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFF; }
+
+    .zone-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .zone {
+      border-radius: 14px; padding: 16px; border: 1px solid var(--line);
+      transition: opacity .18s;
+    }
+    .zone.dim { opacity: 0.35; }
+    .z-green { background: var(--green-soft); border-color: rgba(47,125,70,.28); }
+    .z-orange { background: var(--orange-soft); border-color: rgba(232,133,61,.3); }
+    .z-red { background: var(--red-soft); border-color: rgba(196,69,54,.3); }
+    .zone h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .z-green h3 { color: var(--green); }
+    .z-orange h3 { color: #B55B19; }
+    .z-red h3 { color: var(--red); }
+    .zone ul { padding-left: 16px; font-size: 12.8px; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; }
+    .zone .foot-tip {
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(29,31,28,.08);
+      font-size: 12px; font-weight: 600; color: var(--ink);
+    }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+
+    @container (max-width: 760px) {
+      .ladder { grid-template-columns: repeat(2, 1fr); }
+      .zone-grid { grid-template-columns: 1fr; }
+    }
+    @container (max-width: 500px) {
+      .ladder { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 B08 Vibe Coding 边界 · 能画出界面 ≠ 能安全运营产品</div>
+    <h1>不会写代码，用 AI <span>能做出什么、绝不能硬上什么？</span></h1>
+    <p class="subtitle">AI 编程把“从 0 做出演示原型”的门槛打到了极低，但凡涉及<strong>账号登录、资金支付、敏感数据与长期运维</strong>，工程审查依然是不可跳过的红线。</p>
+
+    <section class="card" aria-label="AI编程四层级与人类责任">
+      <div class="sec-head">
+        <div class="sec-title">一、AI 编程 3+1 层级全景（能力越强，人的验收责任越重）</div>
+        <div class="sec-note">定性分级建议，非可靠度跑分</div>
+      </div>
+      <div class="ladder">
+        <article class="step">
+          <span class="lv lv1">L1 · 对话生成</span>
+          <h3>单文件网页 / 小工具</h3>
+          <p>写落地页、纯前端计算器、数据可视化图、一次性文本处理脚本。</p>
+          <div class="owner"><strong>人负责：</strong>说清输入输出边界、用极端值逐项点测。</div>
+        </article>
+        <article class="step">
+          <span class="lv lv2">L2 · AI IDE 辅助</span>
+          <h3>现有项目迭代与脚本</h3>
+          <p>在本地编辑器里跨文件改样式、修 Bug、写表格批量处理脚本。</p>
+          <div class="owner"><strong>人负责：</strong>Git 版本留底、依赖核查、预览回滚。</div>
+        </article>
+        <article class="step">
+          <span class="lv lv3">L3 · 编程 Agent</span>
+          <h3>多文件改动与提 PR</h3>
+          <p>让 Agent 读仓库、拆步骤、改多处代码并准备 Pull Request 供评审。</p>
+          <div class="owner"><strong>人负责：</strong>最小权限、逐项核查改动清单与安全风险。</div>
+        </article>
+        <article class="step s4">
+          <span class="lv lv4">L4 · 正式生产红线</span>
+          <h3>对外商业产品系统</h3>
+          <p>含用户账号、权限隔离、收款支付、客户数据库与高并发可用性。</p>
+          <div class="owner"><strong>人负责：</strong>必须引入专业工程师做安全审计与架构托底。</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-label="任务类型与AI可靠度红绿灯矩阵">
+      <div class="sec-head">
+        <div class="sec-title">二、任务类型 × 红绿灯边界（点选筛选查看行动建议）</div>
+        <div class="sec-note">零基础首试推荐：无登录、无后端、无私密数据的纯前端计算器</div>
+      </div>
+
+      <div class="filter-row" role="group" aria-label="红绿灯筛选">
+        <button class="fbtn" type="button" data-z="all" aria-pressed="true">查看全部 3 区</button>
+        <button class="fbtn" type="button" data-z="z-green" aria-pressed="false">🟢 绿灯：零基础可上手</button>
+        <button class="fbtn" type="button" data-z="z-orange" aria-pressed="false">🟠 黄灯：须边界测试与备份</button>
+        <button class="fbtn" type="button" data-z="z-red" aria-pressed="false">🔴 红灯：必须工程师审查</button>
+      </div>
+
+      <div class="zone-grid">
+        <article class="zone z-green" id="z-green">
+          <h3>🟢 绿灯：放心拿来首试</h3>
+          <ul>
+            <li>纯静态展示页、个人简历、活动专题页</li>
+            <li>浏览器本地算账器、汇率/报价换算工具</li>
+            <li>给团队看需求用的可点击交互原型（Mockup）</li>
+          </ul>
+          <div class="foot-tip">验收：测正常值 / 零 / 空值 / 错值 + 手机窄屏。</div>
+        </article>
+
+        <article class="zone z-orange" id="z-orange">
+          <h3>🟠 黄灯：可用但须严控</h3>
+          <ul>
+            <li>批量清洗 Excel / CSV 的本地 Python 脚本</li>
+            <li>调用公开 API 的内部小看板或自动化脚本</li>
+            <li>已有开源网站模板的主题与组件改造</li>
+          </ul>
+          <div class="foot-tip">验收：先在备份副本上跑；绝不把 API 密钥写进前端代码。</div>
+        </article>
+
+        <article class="zone z-red" id="z-red">
+          <h3>🔴 红灯：别靠“感觉好了”上线</h3>
+          <ul>
+            <li>用户注册登录、角色权限（RBAC）与隐私数据存储</li>
+            <li>在线收款、订单结算、退款与优惠券防刷逻辑</li>
+            <li>直接暴露在公网的商业数据库与多租户 SaaS</li>
+          </ul>
+          <div class="foot-tip">验收：必须经过专业工程师安全审查、漏洞扫描与备份演练。</div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>参考：<a href="https://docs.github.com/en/copilot/get-started/about-github-copilot" target="_blank" rel="noopener">GitHub Copilot 文档 ↗</a> · <a href="https://docs.github.com/en/copilot/responsible-use/agents" target="_blank" rel="noopener">Agent 责任使用指南 ↗</a>（2026-11-27 核验）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const btns = document.querySelectorAll('.fbtn');
+    const zones = ['z-green', 'z-orange', 'z-red'].map(id => document.getElementById(id));
+    btns.forEach(b => {
+      b.addEventListener('click', () => {
+        btns.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        const z = b.dataset.z;
+        zones.forEach(el => el.classList.toggle('dim', z !== 'all' && el.id !== z));
+      });
+    });
+  </script>
+</body>
+</html>

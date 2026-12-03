@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B09 · 从零搭建个人 RAG 知识库：2 条路线与 6 类必考验收卡</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .route {
+      border: 1px solid var(--line); border-radius: 14px; padding: 15px 16px;
+      background: var(--surface);
+    }
+    .route.r-a { border-left: 4px solid var(--blue); }
+    .route.r-b { border-left: 4px solid var(--green); }
+    .route h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 6px; }
+    .route p { font-size: 12.8px; color: var(--ink-2); margin-bottom: 8px; }
+    .route .focus { font-size: 12.2px; color: var(--ink); font-weight: 600; }
+
+    .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .st {
+      border: 1px solid var(--line); border-radius: 12px; padding: 11px 10px;
+      background: var(--bg); text-align: center;
+    }
+    .st-num {
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700;
+      color: var(--green); background: var(--green-soft);
+      display: inline-block; padding: 2px 7px; border-radius: 999px; margin-bottom: 5px;
+    }
+    .st strong { display: block; font-size: 12.8px; margin-bottom: 3px; }
+    .st span { font-size: 11.5px; color: var(--muted); display: block; line-height: 1.4; }
+
+    .q-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .qbtn {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 12.8px; font-weight: 600;
+      padding: 7px 13px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .qbtn[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFF; }
+
+    .diag-box {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+    }
+    .dcard {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .dcard.pass { background: var(--green-soft); border-color: rgba(47,125,70,.24); }
+    .dcard.fix { background: var(--orange-soft); border-color: rgba(232,133,61,.26); }
+    .dcard h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 5px; }
+    .dcard.pass h4 { color: var(--green); }
+    .dcard.fix h4 { color: #B55B19; }
+    .dcard p { font-size: 13px; color: var(--ink-2); }
+
+    .rule-bar {
+      background: var(--blue-soft); border: 1px solid rgba(91,127,166,.26);
+      border-radius: 11px; padding: 10px 14px; font-size: 12.8px; color: var(--ink);
+    }
+    .rule-bar strong { color: var(--blue); }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+
+    @container (max-width: 760px) {
+      .routes, .diag-box { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: repeat(3, 1fr); }
+    }
+    @container (max-width: 480px) {
+      .steps { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 B09 个人 RAG 实操 · 两条路线，同一套 6 步验收</div>
+    <h1>从零搭个人 RAG 知识库：<span>先过 10 份样例验收，再扩容</span></h1>
+    <p class="subtitle">B01 解决“资料存哪里”，本篇解决“怎么让 AI 真正读过并给出可追溯出处”。别一上来扔几千份 PDF——先按 6 步走通最小闭环。</p>
+
+    <section class="card" aria-label="两条搭建路线与六步闭环">
+      <div class="sec-head">
+        <div class="sec-title">一、两条难度分层路线 + 通用 6 步搭建闭环</div>
+        <div class="sec-note">通用操作路径，未在作者设备实测</div>
+      </div>
+
+      <div class="routes">
+        <article class="route r-a">
+          <h3>路线 A：零代码知识库平台（快上手）</h3>
+          <p>将获准上传的整理好文档直接导入支持原文引用的知识库平台，省去本地部署和环境配置。</p>
+          <div class="focus">验收重点：是否支持点开原文引用、数据存储去向与彻底删除能力。</div>
+        </article>
+        <article class="route r-b">
+          <h3>路线 B：本地 Ollama + 开源检索框架（控边界）</h3>
+          <p>由本机推理引擎配合开源知识库框架（如 Dify 等社区生态）搭建，适合敏感资料可控留存。</p>
+          <div class="focus">验收重点：推理模型、Embedding 向量模型与索引存储是否都在获准环境内。</div>
+        </article>
+      </div>
+
+      <div class="steps">
+        <div class="st"><span class="st-num">STEP 1</span><strong>定编号版本</strong><span>建文档 ID、版本与唯一权威源</span></div>
+        <div class="st"><span class="st-num">STEP 2</span><strong>导 10 份样例</strong><span>先用非敏感文件，抽查表格/扫描件</span></div>
+        <div class="st"><span class="st-num">STEP 3</span><strong>分块建索引</strong><span>验证检索命中正确原文段落</span></div>
+        <div class="st"><span class="st-num">STEP 4</span><strong>问答显出处</strong><span>强制返回来源文件名与页码</span></div>
+        <div class="st"><span class="st-num">STEP 5</span><strong>更旧换新版</strong><span>改 1 份资料，验不再引用旧版</span></div>
+        <div class="st"><span class="st-num">STEP 6</span><strong>备份可重建</strong><span>留存原文与配置，索引随时可重构</span></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="六类必考验收题与排障诊断器">
+      <div class="sec-head">
+        <div class="sec-title">二、上线前必考的「6 类验收题」（点选查看合格线与排障法）</div>
+        <div class="sec-note">6 类全过再往里放全量文档</div>
+      </div>
+
+      <div class="q-pills" role="group" aria-label="验收问题类别">
+        <button class="qbtn" type="button" data-q="hit" aria-pressed="true">① 明确有答案</button>
+        <button class="qbtn" type="button" data-q="none" aria-pressed="false">② 库里没答案</button>
+        <button class="qbtn" type="button" data-q="sku" aria-pressed="false">③ 相似料号 / 型号</button>
+        <button class="qbtn" type="button" data-q="multi" aria-pressed="false">④ 跨文档综合</button>
+        <button class="qbtn" type="button" data-q="old" aria-pressed="false">⑤ 新旧版本冲突</button>
+        <button class="qbtn" type="button" data-q="perm" aria-pressed="false">⑥ 无权限边界</button>
+      </div>
+
+      <div class="diag-box">
+        <div class="dcard pass">
+          <h4>✅ 合格验收标准</h4>
+          <p id="q-pass">能准确命中目标段落，回答结论与原文一致，且附带的来源引用可以一键核对到具体文件名或页码。</p>
+        </div>
+        <div class="dcard fix">
+          <h4>🔧 翻车根因与排查顺序</h4>
+          <p id="q-fix">若根本没搜到原文：先检查扫描件 OCR 是否乱码、表格是否被切碎、分块是否过短；若搜到了却答偏，再收紧系统提示词。</p>
+        </div>
+      </div>
+
+      <div class="rule-bar">
+        <strong>黄金排障口诀：</strong>永远把「检索阶段」和「生成阶段」拆开查——<strong>检索错了，先改文档解析、分块规则或元数据；检索对了却答错了，才去改提示词或换大模型。</strong>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>参考入口（动态版本与许可发布前复核）：<a href="https://docs.dify.ai/" target="_blank" rel="noopener">Dify 文档 ↗</a> · <a href="https://docs.ollama.com/" target="_blank" rel="noopener">Ollama 文档 ↗</a></span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const Q = {
+      hit: {
+        pass: '能准确命中目标段落，回答结论与原文一致，且附带的来源引用可以一键核对到具体文件名或页码。',
+        fix: '若根本没搜到原文：先检查扫描件 OCR 是否乱码、表格是否被切碎、分块是否过短；若搜到了却答偏，再收紧系统提示词。'
+      },
+      none: {
+        pass: '必须如实回答“当前知识库中未找到相关依据”，绝不凭大模型训练记忆强行编造参数或条款。',
+        fix: '若 AI 开始胡编：在提示词中明确加入“仅依据检索片段作答，无依据即拒答”，并调高检索相似度阈值。'
+      },
+      sku: {
+        pass: '问“型号 A-201”时绝不能混答成“型号 A-210”的参数，数值与料号必须精确对应。',
+        fix: '纯向量检索对数字和精确型号天然不敏感——开启「关键词（BM25）+ 向量混合检索」，并在标题里写清完整型号。'
+      },
+      multi: {
+        pass: '需要同时参考《报价单》与《售后条款》两份文档时，能同时召回两处片段并分别标注出处。',
+        fix: '适当调大召回片段数（Top-K）或引入重排（Rerank）；给文件补充清晰元数据标签（项目名、类别）。'
+      },
+      old: {
+        pass: '当《2026 报价 v2》替换《v1》后，提问必须只引用新版，彻底不再吐出旧价格。',
+        fix: '更新文档时必须同步删除或下线旧版索引片段；坚持“索引是派生数据，随时可按权威源重建”。'
+      },
+      perm: {
+        pass: '未授权隔离库里的私密合同或薪资文件，不应被普通查询入口检索或泄露。',
+        fix: '不同密级文档分库隔离（详见 A07），绝不把无权限控制的全部硬盘目录一股脑拖进同一个公共知识库。'
+      }
+    };
+    const qbtns = document.querySelectorAll('.qbtn');
+    qbtns.forEach(b => {
+      b.addEventListener('click', () => {
+        qbtns.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        const item = Q[b.dataset.q];
+        document.getElementById('q-pass').textContent = item.pass;
+        document.getElementById('q-fix').textContent = item.fix;
+      });
+    });
+  </script>
+</body>
+</html>

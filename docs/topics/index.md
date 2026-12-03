@@ -36,14 +36,14 @@ maturity: seed
 | 免费海关数据是否够用？ | [海关数据工具选型与实查](../tools/trade-data.md) |
 | 怎样把AI用于常见办公任务？ | [AI办公生产力全景](../scenarios/index.md) |
 
-## 延伸阅读
+## 延伸阅读与细分专题
 
-<details>
-<summary>垂直技术研究与配套资料（部分尚待补充实测）</summary>
+<details open>
+<summary>已升级交互专题与配套资料（点击直达）</summary>
 
-- [全屋智能生态](./smart-home-ecosystem.md) · [智能摄像头](./smart-camera.md) · [端侧AI](./edge-ai.md)
-- [网站内容发布与治理](./content-publishing.md) · [展会洞察测试计划](../tools/exhibition.md)
-- [国产模型实测原始记录](../models/overview.md) · [模型盲评教学样例](./model-experiment.md)
-- [AI资讯与趋势](../news/index.md)
+- **AI 认知延伸**：[RAG 一图通](./rag-explained.md) · [MCP 万能插口与安全边界](./mcp-explained.md) · [动手盲评与 5 大变量](./model-experiment.md) · [国产大模型全景与月账单](../models/overview.md)
+- **效率与工作流延伸**：[从零搭个人 RAG 知识库](./personal-rag.md) · [AI 自动化净省时间账](./workflow-roi.md) · [手机与电脑 3 套协作拓扑](./mobile-desktop.md) · [个人知识网站三层发布架构](./content-publishing.md)
+- **外贸与硬件延伸**：[外贸 5 大获客渠道全景账本](./export-channels.md) · [全屋智能生态](./smart-home-ecosystem.md) · [智能摄像头](./smart-camera.md) · [端侧AI](./edge-ai.md) · [展会洞察测试计划](../tools/exhibition.md)
+- **资讯与动态**：[AI资讯与趋势](../news/index.md)
 
 </details>

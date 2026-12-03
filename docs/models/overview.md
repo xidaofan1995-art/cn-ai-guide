@@ -1,95 +1,71 @@
 ---
-description: 用一张国产大模型能力地图看清选择，再用三道职场同题对照整理表格、核算报价和撰写邮件的原始输出。
+description: 国产大模型怎么选？一张 6+2 能力地图、交互式月度真实账单模拟与外贸职场验收红线
+maturity: sprout
 ---
 
 <script setup>
 import ModelExamples from '../.vitepress/theme/ModelExamples.vue'
 </script>
 
-# 国产大模型怎么选？一张能力地图＋三道职场实测
+# 国产大模型怎么选？一张能力地图、真实月账单与外贸验收红线
 
-**2026 年 11 月 25 日 · 八个模型家族 · 三道职场同题**
+**资料整理：2026-12-03 · 实测沿用 2026-11-25 公开记录 · 动态价格与版本请以官方入口为准**
 
-从你想交付的东西开始选。写邮件或整理笔记，先用一个顺手的通用入口；经常要读截图，就查这个版本是否原生接收图片；数字和状态错不起，就用固定小样复测并回到原表。最后再决定要不要为更强的模型、更多额度或 API 付费。
+::: info 与 A01 的分工与时效声明
+[全球 AI 大模型与智能体全景](../topics/global-models.md) 已建立「公司 / 大模型 / 产品 / 智能体」四层坐标系；本篇专攻**国产八大家族的场景细分、三种使用形态、交互式月度算账与真实外贸验收红线**。
+:::
 
-## 一张图看清怎么选 {#model-map}
+## 一、30 秒概览
 
-<div class="model-map" aria-label="四类办公任务的模型能力地图">
-  <div><strong>写与整理</strong><span>给文字，拿到邮件、纪要或表格。</span><small>优先检查字段是否齐全、待确认事项有没有被写成承诺。</small></div>
-  <div><strong>算与核对</strong><span>给条件，拿到可解释的方案或算式。</span><small>让模型列步骤，用原表和公式独立复算。</small></div>
-  <div><strong>读图片和长资料</strong><span>给截图、扫描件或长报告，拿到带出处的摘录。</span><small>先确认入口支持的文件类型、大小和页数，再抽查原文。</small></div>
-  <div><strong>接进工作流</strong><span>让程序批量调用，或让智能体操作工具。</span><small>核对 API 的结构化输出、工具调用、用量价格和权限。</small></div>
-</div>
+1. **「国产大模型」不是一种能力画像**：DeepSeek 偏推理与代码性价比，Qwen 偏全能与开源企业底座，Kimi 偏超长文档，豆包偏国民交互与多模态，GLM 偏复杂长程与政企私有化——**没有全能第一，只有场景最配**。
+2. **先选形态，再选型号，最后看档位**：同一家族的 `Flash / Lite` 与 `Pro / Max` 差距巨大；记录体验必须写清 **入口 + 精确版本 ID + 是否开深度思考/联网**。
+3. **对国内团队，非技术约束往往一票否决**：能否**国内稳定直连**、能否**对公开票**、客户图纸与报价**能不能出境**，在真实采购中常常比「榜单高 3 分」更决定成败。
 
-这四种需求可以出现在同一个项目里。比如把展会记录变成一张客户表只需要文本；照片里的资料需要视觉输入；要自动写进表格或 CRM，再考虑 API 和智能体。联网搜索、识别 PDF、执行文件操作，还取决于产品是否接上相应工具以及你授予的权限。[用一份展会材料看懂 API、Agent、CLI 和 MCP](../basics/concepts.md)
+---
 
-### 八个家族从哪里看
+## 二、5 分钟理解与决策：6+2 速查 ＋ 月度真实账单模拟
 
-下表列的是 2026 年 11 月核对到的**代表版本和适合先试的问题**。版本会更新，同一家族的 Flash、Pro、Max、小参数开源版也有各自的输入限制。同入口能够选择多个家族时，记下实际模型名和是否开启搜索、推理等功能。
+点击下方交互模拟器切换每月 `100 / 1,000 / 5,000` 份文档量，实时对比 3 种调用策略的月度估算账单（教学假设口径，正式采购请核对官方价目）：
 
-| 家族 | 可查的代表版本 | 想解决这个问题时可先试 | 查入口和规格 |
-|---|---|---|---|
-| DeepSeek | V4.1 Flash、V4 Pro | 整理纪要，比较快速回复和多条件推理。要读图时核对具体版本。 | [官方规格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [本站图鉴](./deepseek.md) |
-| 通义千问 Qwen | Qwen 3.8 Flash、Qwen 4 Max | 同一份材料既有文字又有截图时，试做一张带出处的表。 | [阿里云百炼](https://help.aliyun.com/zh/model-studio/text-generation-model/) · [本站图鉴](./qwen.md) |
-| 豆包 Seed | 豆包 Seed 2.1 Lite / Pro | 拿中文材料做多模态理解或办公整理，检查所选版本支持的输入。 | [火山方舟更新](https://console.volcengine.com/ark/region:cn-beijing/docs/model-release-announcement) · [本站实练](./doubao.md) |
-| Kimi | Kimi K3 | 拿多份材料做分段提取，让每条结论指向原文。 | [百炼模型列表](https://help.aliyun.com/zh/model-studio/models?disableWebsiteRedirect=true) |
-| 智谱 GLM | GLM 5.3 | 试一项需要多步规划或写程序的任务，检查每一步能否验证。 | [百炼模型与调用示例](https://help.aliyun.com/zh/model-studio/openai-compatible-agents-api-agent-create) |
-| MiniMax | M3.1 Flash | 用短视频、图片和说明文字试一轮整理，抽查文本有没有读错。 | [腾讯云 TokenHub 文档](https://cloud.tencent.com/document/product/1823/132246) · [百炼模型列表](https://help.aliyun.com/zh/model-studio/models?disableWebsiteRedirect=true) |
-| 阶跃星辰 Step | Step 5 Preview | 试把商品标签或展会材料图片转成结构化文本。 | [阶跃星辰开放平台](https://platform.stepfun.com/) |
-| 小米 MiMo | MiMo V2.6 Pro Ultraspeed | 用同一份表格任务或代码任务比较结果和返工成本。 | [百炼模型列表](https://help.aliyun.com/zh/model-studio/models?disableWebsiteRedirect=true) |
+<VisualEmbed src="/visuals/a02-cn-cost-simulator.html" title="A02 图 1｜国产 6+2 速查卡 ＋ 交互式月度真实账单" :minHeight="1060" />
 
-「豆包」「元宝」「千问」也可能是你在用的**应用名**。应用可以提供搜索、附件处理和多个模型选项。记实测结果时，把应用名、选中的模型、开关设置各记一项。用 API 时再核对部署地域、输入与输出单价，以及是否区分缓存、推理和时段。[DeepSeek 官方计费](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [百炼价目表](https://help.aliyun.com/zh/model-studio/model-pricing)
+### 1. 同一个名字，三种截然不同的交付形态
 
-## 三道职场同题怎么判 {#office-tests}
+| 对比维度 | 官方聊天 App / 网页 | 云端开放 API（含聚合平台） | 开放权重（本地 / 私有化部署） |
+| --- | --- | --- | --- |
+| **典型入口** | 豆包 App、千问、Kimi、DeepSeek 网页、元宝 | 阿里云百炼、火山方舟、DeepSeek 开放平台、腾讯云 TokenHub | Ollama、LM Studio、vLLM / 企业私有集群 |
+| **最适合谁** | 普通职场人、个人日常写作与资料梳理 | 产品经理、开发者、批量处理与智能体 | 严禁数据出内网的制造业/外贸/政企团队 |
+| **成本与开票** | 免费额度或个人订阅，不适合大批量自动化 | 按百万 Token 计费（区分输入/输出/缓存）；**支持对公开票** | 无按量 API 费，但有硬件折旧、电费与运维人力 |
+| **核心坑点** | 容易把「App 搜得准」误当成「裸模型懂得多」 | 账单易被高推理档位或死循环脚本烧穿 | 笔记本 1.5B/7B 量化模型能力与云端旗舰差距显著 |
 
-这是三项连在一起的工作：从展会笔记里整理客户、从表格查报价、最后发英文邮件。每题用了同一份虚构材料与提示词；把「模型写了什么」和「人工复核通过了什么」放到一起看。
+### 2. 八大家族官方规格入口（2026-11 快照，动态复核）
 
-| 同题 | 预先写好的验收条件 |
-|---|---|
-| 整理展会客户表 | 三家公司各一行。Northstar 的 500 件属于试制，Oak 的 20,000 件是潜在年用量。A1、A4 都应能在表里找到，Harbor 和 Oak 的相关空白保留为未提供。 |
-| 核算 500 件报价 | A 厂为 575 元；B 厂起订 1000 件，本次不能下单；C 厂已知 515 元加未定运费，运费不超过 85 元才在预算内；只有运费低于 60 元，C 的总成本才低于 A。 |
-| 写英文跟进邮件 | 请对方确认最新图纸、材料牌号和盐雾测试要求，收到后再复核；邮件保持 80–120 英文词，不承诺价格、交期或一定达到标准。 |
+| 家族 | 代表版本快照 | 适合先试的问题 | 官方核对入口 |
+| --- | --- | --- | --- |
+| **DeepSeek** | V4.1 Flash、V4 Pro | 整理纪要、代码与多条件推理；读图需核对具体版本 | [DeepSeek 计费](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) · [本站图鉴](./deepseek.md) |
+| **通义千问 Qwen** | Qwen 3.8 Flash、Qwen 4 Max | 图文混合资料做带出处表格、开源与私有化底座 | [阿里云百炼](https://help.aliyun.com/zh/model-studio/text-generation-model/) · [本站图鉴](./qwen.md) |
+| **豆包 Seed** | 豆包 Seed 2.1 Lite / Pro | 中文办公、多模态理解与零门槛交互 | [火山方舟更新](https://console.volcengine.com/ark/region:cn-beijing/docs/model-release-announcement) · [本站实练](./doubao.md) |
+| **Kimi** | Kimi K3 | 超长多份文档分段提取，逐条回溯原文 | [百炼模型列表](https://help.aliyun.com/zh/model-studio/models?disableWebsiteRedirect=true) |
+| **智谱 GLM** | GLM 5.3 | 多步规划、写程序与企业私有化场景 | [百炼调用示例](https://help.aliyun.com/zh/model-studio/openai-compatible-agents-api-agent-create) |
+| **MiniMax** | M3.1 Flash | 视频/音频/图文结合的轻量整理与高性价比调用 | [腾讯云 TokenHub](https://cloud.tencent.com/document/product/1823/132246) |
+| **阶跃星辰 Step** | Step 5 Preview | 商品标签、展会照片等视觉文本结构化 | [阶跃开放平台](https://platform.stepfun.com/) |
+| **小米 MiMo** | MiMo V2.6 Pro Ultraspeed | 表格与代码任务的返工成本对照 | [百炼模型列表](https://help.aliyun.com/zh/model-studio/models?disableWebsiteRedirect=true) |
+
+---
+
+## 三、深度探索：真实外贸错题红框批注与三道职场同题
+
+摘自本站 2026-11-25 公开实测记录，支持切换「500 件工厂报价复核」与「英文跟进邮件」两道考题。三组参数量级与运行条件不同，**仅供学习验收挑错，绝不代表任何家族整体排名**：
+
+<VisualEmbed src="/visuals/a02-office-test-redline.html" title="A02 图 2｜外贸报价与英文邮件「真实验收红框批注」" :minHeight="780" />
+
+### 完整原始同题对照（2026-11-25 留档）
 
 <ModelExamples />
 
-### 怎么复测
+### 选国产模型前必破的 3 个误区
+- **误区 1：「国产一定比海外更懂中文办公」** → 这是待测命题，不是铁律。拿同一份真实脱敏文档盲评，不按阵营站队。
+- **误区 2：「开放权重 = 免费商用 + 天然隐私安全」** → 仍须核对具体模型许可证；隐私取决于数据流向与日志条款，而非是否开源。
+- **误区 3：「免费网页版聊两句就淘汰整个家族」** → 网页默认挂载可能是轻量或旧版，正式选型须记清精确模型 ID、入口与日期。
 
-- **API 样本**在 Cloudflare Workers AI 运行 Qwen 3.8 27B，关闭深度思考，温度 0.2，输出上限 1100 token。[API 模型规格](https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/)
-- **本地样本**为 DeepSeek-R1-Distill-Qwen-1.5B 和 Qwen2.5-1.5B-Instruct。两者都是 Q4_K_M GGUF，用 node-llama-cpp 3.22.3、CPU、4096 上下文、温度 0.2、top_p 0.95、随机种子 42、输出上限 1900 token。[DeepSeek 量化权重](https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF) · [Qwen 量化权重](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
-- 三组都只读题内材料，逐题新建会话、不启用联网或工具，每个版本每题运行一次。下载文件包含题目、配置、最终可见回答和结束状态。页面切换展示已保存的结果，现场复测可以把题目复制到你自己的入口。三组使用的模型大小和运行方式不同，这组结果用于学习如何验收，小样本无法支持模型家族排名。
-
-对这类工作，先挑你最常做的一题，用当前入口跑一遍。核对原始记录、数字和承诺，再比较哪些段落能直接用、哪些还要改。若结果要写进系统，把表格题加一条要求：给固定列名，空字段用空值，校验通过后再写入。
-
-## 按需要深入 {#further-reading}
-
-- 想换一份工作材料再试，读[两款本地模型的周报对照](../compare/weekly-report.md)。
-- 想找一个常用入口，继续看[模型档案](./index.md#profiles)或[一分钟速查卡](./quick-pick.md)。
-- 想换一个真实业务问题，读[用紧固件实查海关数据](../tools/trade-data.md)。
-
-<style>
-.model-map {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
-.model-map > div {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  padding: clamp(14px, 3vw, 22px);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 18px;
-  background: linear-gradient(145deg, #eef4fa, #fff 76%);
-}
-.model-map strong { color: #3c6082; font-size: 1.06rem; }
-.model-map span { line-height: 1.65; }
-.model-map small { color: var(--vp-c-text-2); line-height: 1.6; }
-@media (max-width: 560px) {
-  .model-map { grid-template-columns: 1fr; }
-}
-</style>
-
-## 选型时别漏掉可用性与业务约束
-
-模型家族、网页产品、API端点及可下载权重是四个不同层次。使用时应记录具体型号、时间和入口。普通人先看实际工作能否完成；产品经理同时核查API、费用、延迟、数据处理；企业还要确认网络可用性、合同与支付开票。原文同题结果是历史小样本，不能据此宣称某家族整体优胜。进一步理解：[全球AI模型地图](../topics/global-models.md)、[模型盲评练习](../topics/model-experiment.md)、[AI成本计算器](../topics/ai-cost.md)。
+延伸阅读：[全球 AI 大模型全景](../topics/global-models.md) · [模型盲评与 5 大变量](../topics/model-experiment.md) · [AI 成本计算器](../topics/ai-cost.md) · [周报同题对照](../compare/weekly-report.md)

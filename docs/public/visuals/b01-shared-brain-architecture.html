@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多 AI 共享知识库 5 层分工与最小组合｜桔子哥的AI探索 B01</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+
+    .stack-table { border: 1px solid var(--divider); border-radius: 14px; overflow: hidden; }
+    .st-head, .st-row { display: grid; grid-template-columns: 168px 165px 1.25fr 1fr; gap: 12px; padding: 12px 16px; align-items: center; }
+    .st-head { background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.73rem; font-weight: 700; }
+    .st-row { border-top: 1px solid var(--divider); font-size: 0.8rem; color: var(--text-2); transition: background-color 0.2s, opacity 0.2s; }
+    .st-row--dim { opacity: 0.42; background: #FAFAFA; }
+    .st-row--active { background: linear-gradient(90deg, rgba(234, 244, 230, 0.42) 0%, #FFFFFF 34%); }
+    .obj strong { display: block; font-family: var(--font-serif); font-size: 0.9rem; color: var(--text-1); }
+    .obj small { font-size: 0.73rem; color: var(--text-3); }
+    .tool-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--divider); color: var(--text-1); font-weight: 600; font-size: 0.78rem; }
+    .st-row--active .tool-pill { background: var(--brand-soft); border-color: #C7E0C9; color: var(--brand); }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .presets button { appearance: none; border: 1px solid var(--divider); background: #FFFFFF; color: var(--text-2); font: inherit; font-size: 0.81rem; font-weight: 600; padding: 7px 14px; min-block-size: 36px; border-radius: 999px; cursor: pointer; }
+    .presets button:hover { border-color: var(--brand); color: var(--brand); }
+    .presets button:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .presets button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #FFFFFF; }
+
+    .combo-note { margin-top: 14px; padding: 12px 15px; border-radius: 12px; background: var(--brand-soft); font-size: 0.82rem; color: var(--text-1); line-height: 1.55; }
+    .combo-note strong { color: var(--brand); }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    @media (pointer: coarse) { .presets button { min-block-size: 42px; } }
+    @container (max-width: 740px) { .st-head { display: none; } .st-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 14px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 B01 P0 支柱 · 多 AI 共享知识架构</div>
+      <h1>一个对象只设一个权威源：<em>多 AI 共享大脑的 5 层分工</em></h1>
+      <p class="lead">对话窗口里的记忆不是共享知识库。工具不是叠得越全越好——点击下方阶段，看看你现在真正需要哪几层。</p>
+    </header>
+
+    <section class="card" aria-labelledby="combo-h">
+      <div class="card-head">
+        <h2 id="combo-h">按阶段点选：查看你的「最小够用组合」（灰显层先不必上）</h2>
+        <span>每多加一层工具，就要多付一份同步与治理成本</span>
+      </div>
+
+      <div class="presets" role="group" aria-label="选择团队与使用阶段">
+        <button type="button" data-stage="solo" aria-pressed="false">① 个人起步（2 层够用）</button>
+        <button type="button" data-stage="garden" aria-pressed="true">② 个人知识站 / 创作者（3 层主力 ★）</button>
+        <button type="button" data-stage="team" aria-pressed="false">③ 高频多 Agent 团队（全 5 层按需扩展）</button>
+      </div>
+
+      <div class="stack-table" role="region" aria-label="五层存储分工表">
+        <div class="st-head" aria-hidden="true"><span>资产类型</span><span>唯一权威源</span><span>为什么放这里</span><span>冲突与防失控规则</span></div>
+
+        <div class="st-row st-row--active" data-layer="drive">
+          <div class="obj"><strong>原始大文件与附件</strong><small>PDF / 图片 / 视频 / 表格原件</small></div>
+          <div><span class="tool-pill">云盘 / 对象存储</span></div>
+          <div>容量大、适合大体积原始素材长期归档，跨端访问稳定。</div>
+          <div>按项目编号归档，只存原件，不拿来当文字协同编辑区。</div>
+        </div>
+
+        <div class="st-row st-row--active" data-layer="notion">
+          <div class="obj"><strong>人读内容与审批台账</strong><small>文章初稿 / 会议纪要 / 状态清单</small></div>
+          <div><span class="tool-pill">Notion（人读协作层）</span></div>
+          <div>天然适合人审稿、留版本历史、打标签与做人工审批闸门。</div>
+          <div>在原页面追加版本，禁止 AI 另建同名页或代勾“批准发布”。</div>
+        </div>
+
+        <div class="st-row st-row--active" data-layer="git">
+          <div class="obj"><strong>代码、规则与正式发布</strong><small>网站源码 / Skills / SOP</small></div>
+          <div><span class="tool-pill">GitHub / Git</span></div>
+          <div>自带完整变更历史（Diff）、PR 评审与一键回滚能力。</div>
+          <div>只有经过作者批准的版本才能推送到主分支上线。</div>
+        </div>
+
+        <div class="st-row st-row--dim" data-layer="obsidian">
+          <div class="obj"><strong>个人本地深挖笔记</strong><small>离线草稿 / 隐私素材（可选）</small></div>
+          <div><span class="tool-pill">Obsidian（本地优先）</span></div>
+          <div>纯本地 Markdown 掌控感极强，适合个人长考与敏感草稿。</div>
+          <div>定位为个人工作台，不自动等同于多人或多 Agent 的线上权威源。</div>
+        </div>
+
+        <div class="st-row st-row--dim" data-layer="db">
+          <div class="obj"><strong>动态业务状态与检索</strong><small>CRM / 高频任务流 / RAG 向量索引</small></div>
+          <div><span class="tool-pill">数据库 ＋ RAG 索引</span></div>
+          <div>适合程序高频读写结构化字段，以及大规模文档语义检索。</div>
+          <div>检索索引属于派生数据，随时可按权威源文件重建，切勿当作唯一副本。</div>
+        </div>
+      </div>
+
+      <div class="combo-note" id="combo-desc" aria-live="polite">
+        <strong>推荐组合（个人知识站 / 创作者）：</strong><strong>云盘（原件）＋ Notion（审稿与台账）＋ GitHub（正式发布与规则）</strong> 已构成极稳的最小闭环；Obsidian 按习惯可选，<strong>在业务状态未高频并发前，完全不必过早上数据库</strong>。
+      </div>
+    </section>
+
+    <footer>
+      <span>架构设计建议（对齐本站《规则 v1.0》与线上《AI知识库与记忆体系》），实际同步性能视工具接入而定</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const stages = {
+      solo: {
+        active: ['drive', 'notion'],
+        text: '<strong>推荐组合（个人起步）：</strong>先用 <strong>云盘（原始文件）＋ Notion（笔记与整理）</strong> 两层即可跑顺；等开始维护代码、Skill 或独立站，再引入 GitHub。'
+      },
+      garden: {
+        active: ['drive', 'notion', 'git'],
+        text: '<strong>推荐组合（个人知识站 / 创作者）：</strong><strong>云盘（原件）＋ Notion（审稿与台账）＋ GitHub（正式发布与规则）</strong> 已构成极稳的最小闭环；Obsidian 按习惯可选，<strong>在业务状态未高频并发前，完全不必过早上数据库</strong>。'
+      },
+      team: {
+        active: ['drive', 'notion', 'git', 'obsidian', 'db'],
+        text: '<strong>推荐组合（高频多 Agent 团队）：</strong>五层各司其职，但必须死守铁律——<strong>同一份正式决策绝不在两个平台同时可编辑</strong>，且 RAG 向量索引始终只是可重建的派生层。'
+      }
+    };
+    const btns = document.querySelectorAll('.presets button');
+    const rows = document.querySelectorAll('.st-row');
+    const desc = document.getElementById('combo-desc');
+
+    btns.forEach((btn) => btn.addEventListener('click', () => {
+      const cfg = stages[btn.dataset.stage];
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      rows.forEach((r) => {
+        const on = cfg.active.includes(r.dataset.layer);
+        r.classList.toggle('st-row--active', on);
+        r.classList.toggle('st-row--dim', !on);
+      });
+      desc.innerHTML = cfg.text;
+    }));
+  </script>
+</body>
+</html>

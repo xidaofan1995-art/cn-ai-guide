@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>同任务四级演示与人工审批红线表｜桔子哥的AI探索 A03</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--orange-soft); color: #B45919; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--red); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-3); }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tabs button {
+      appearance: none;
+      border: 1px solid var(--divider);
+      background: #FFFFFF;
+      color: var(--text-2);
+      font: inherit;
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      min-block-size: 36px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .tabs button:hover { border-color: var(--brand); color: var(--brand); }
+    .tabs button:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .tabs button[aria-pressed="true"] {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #FFFFFF;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .demo-box {
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: var(--bg-soft);
+    }
+
+    .demo-box--green { background: #F3F8F1; }
+    .demo-box--orange { background: var(--orange-soft); }
+
+    .demo-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-3);
+      margin-bottom: 5px;
+    }
+
+    .demo-box--green .demo-label { color: var(--brand); }
+    .demo-box--orange .demo-label { color: #B45919; }
+
+    .demo-box p { margin: 0; font-size: 0.81rem; color: var(--text-1); line-height: 1.55; }
+
+    .verdict-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: var(--bg-soft);
+      font-size: 0.81rem;
+      color: var(--text-2);
+    }
+
+    .verdict-bar strong { color: var(--text-1); }
+
+    /* Green Yellow Red Matrix */
+    .zones {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .zone {
+      padding: 15px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--divider);
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .zone--green { border-top: 3px solid var(--brand); }
+    .zone--amber { border-top: 3px solid var(--orange); }
+    .zone--red { border-top: 3px solid var(--red); background: linear-gradient(180deg, rgba(253, 241, 240, 0.45) 0%, #FFFFFF 36%); }
+
+    .z-pill {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .zone--green .z-pill { background: var(--brand-soft); color: var(--brand); }
+    .zone--amber .z-pill { background: var(--orange-soft); color: #B45919; }
+    .zone--red .z-pill { background: var(--red-soft); color: var(--red); }
+
+    .zone h3 { margin: 0; font-family: var(--font-serif); font-size: 0.96rem; font-weight: 600; color: var(--text-1); }
+
+    .zone ul {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 0.8rem;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    .zone-rule {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--divider);
+      font-size: 0.76rem;
+      color: var(--text-2);
+    }
+
+    .zone--red .zone-rule { color: var(--red); font-weight: 600; }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 14px;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    @media (pointer: coarse) { .tabs button { min-block-size: 42px; } }
+    @container (max-width: 740px) { .demo-grid, .zones { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">A03 同任务演示 ＋ 权限刹车线</div>
+      <h1>同一份展会任务，4 层怎么干？以及<em>绝不自动放行的红线</em></h1>
+      <p class="lead">示范任务：把 <strong>10 份脱敏展会记录</strong>整理成带出处的客户跟进表，并准备英文确认邮件草稿（示意场景，非实测跑分）。</p>
+    </header>
+
+    <section class="card" aria-labelledby="demo-h">
+      <div class="card-head">
+        <h2 id="demo-h">一、点选不同层级，看 AI 与人的分工变化</h2>
+        <span>同一任务，不是越高级越划算</span>
+      </div>
+
+      <div class="tabs" role="group" aria-label="切换四个能力层级">
+        <button type="button" data-lvl="l1" aria-pressed="false">L1 · 纯聊天</button>
+        <button type="button" data-lvl="l2" aria-pressed="false">L2 · 工具辅助</button>
+        <button type="button" data-lvl="l3" aria-pressed="true">L3 · 单 Agent 执行 ★</button>
+        <button type="button" data-lvl="l4" aria-pressed="false">L4 · 多 Agent 协作</button>
+      </div>
+
+      <div class="demo-grid" aria-live="polite">
+        <div class="demo-box demo-box--green">
+          <span class="demo-label">AI 实际做了什么</span>
+          <p id="d-ai">按授权逐份读取样例目录里的 10 个文件，提取客户/规格/缺项并标明来源文件名，自动写入本地汇总表，另生成待审阅邮件草稿。</p>
+        </div>
+        <div class="demo-box">
+          <span class="demo-label">人还要做什么</span>
+          <p id="d-human">提前把文件放进隔离样例目录，检查漏读报告与关键数字，人工审阅邮件草稿后点击发送。</p>
+        </div>
+        <div class="demo-box demo-box--orange">
+          <span class="demo-label">主要风险与边界</span>
+          <p id="d-risk">目录授权过大可能误改无关文件；若跳过草稿直接发信，可能错发报价或把缺失参数写满。</p>
+        </div>
+      </div>
+
+      <div class="verdict-bar" id="d-verdict" aria-live="polite">
+        <strong>何时选 L3（单 Agent）：</strong>当文件数量多、字段固定、且每个结果都能明确验收（如落盘表格＋来源编号）时，性价比最高。
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="zone-h">
+      <div class="card-head">
+        <h2 id="zone-h">二、人机权限红绿灯：哪些事交给 Agent，哪些必须人点确认？</h2>
+        <span>真正的成本往往不在 Token，而在失败代价</span>
+      </div>
+
+      <div class="zones">
+        <article class="zone zone--green">
+          <span class="z-pill">🟢 绿灯 · 可自动执行</span>
+          <h3>只读、整理与出草稿</h3>
+          <ul>
+            <li>读取脱敏文档、图片与公开网页</li>
+            <li>提取字段、去重汇总、列待确认项</li>
+            <li>生成会议纪要、周报与英文邮件草稿</li>
+          </ul>
+          <p class="zone-rule">原则：无外部不可逆副作用，错了重跑即可。</p>
+        </article>
+
+        <article class="zone zone--amber">
+          <span class="z-pill">🟡 黄灯 · 隔离目录＋留痕抽查</span>
+          <h3>受控本地写入与定时汇总</h3>
+          <ul>
+            <li>在单独样例文件夹内批量重命名或写表</li>
+            <li>通过只读/受控 MCP 写入个人草稿笔记</li>
+            <li>定时拉取公开数据生成内部监控简报</li>
+          </ul>
+          <p class="zone-rule">原则：限定最小目录、保留原件备份与运行日志。</p>
+        </article>
+
+        <article class="zone zone--red">
+          <span class="z-pill">🔴 红灯 · 严禁全自动</span>
+          <h3>对外承诺、资金与破坏性写入</h3>
+          <ul>
+            <li>向客户发送正式邮件、报价或群消息</li>
+            <li>付款、下单、修改正式 ERP/CRM 报价</li>
+            <li>删除文件、覆盖正式库、直接发布上线网站</li>
+          </ul>
+          <p class="zone-rule">铁律：只准生成草稿与变更清单，必须由人明确批准后再执行。</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <span>参考本站《内容生产与审稿规则 v1.0》“先审后发、不代勾批准”人机协作红线</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const data = {
+      l1: {
+        ai: '你在对话框手动粘贴笔记文字，AI 给出整理好的 Markdown 表格草稿和英文邮件建议文案。',
+        human: '自己一份份复制粘贴原文、自己整理进 Excel、自己核对缺项并手工发邮件。',
+        risk: '长材料一次粘贴容易被截断或漏掉中间几份记录；AI 流畅的回答会让人误以为已经整理完毕。',
+        verdict: '何时选 L1（纯聊天）：只有 1–3 份零散笔记，或还没想清表格该设哪些列时，聊两句最快。'
+      },
+      l2: {
+        ai: '开启附件解析、代码计算器或只读 MCP，帮你在对话里检索历史客户资料并核对报价公式。',
+        human: '依然由你逐轮发指令、核对工具返回的原文证据，再手动保存最终成果。',
+        risk: '容易把工具没查到的信息当成“不存在”，需核对工具实际读取了哪几份文件。',
+        verdict: '何时选 L2（工具辅助）：任务需要查外部资料或算式核对，但不需要 AI 自己去改电脑文件。'
+      },
+      l3: {
+        ai: '按授权逐份读取样例目录里的 10 个文件，提取客户/规格/缺项并标明来源文件名，自动写入本地汇总表，另生成待审阅邮件草稿。',
+        human: '提前把文件放进隔离样例目录，检查漏读报告与关键数字，人工审阅邮件草稿后点击发送。',
+        risk: '目录授权过大可能误改无关文件；若跳过草稿直接发信，可能错发报价或把缺失参数写满。',
+        verdict: '何时选 L3（单 Agent）：当文件数量多、字段固定、且每个结果都能明确验收（如落盘表格＋来源编号）时，性价比最高。'
+      },
+      l4: {
+        ai: '执行 Agent 负责逐份提取，独立审核 Agent 对照原文挑出幻觉与漏项，归档 Agent 整理待审批清单并挂起等待人工放行。',
+        human: '制定角色边界与验收清单，只审阅审核 Agent 标红的异常项，最终拍板批准外发或入库。',
+        risk: '链条越长越容易出现循环重试、Token 成本暴涨或中间状态卡死，必须设计失败回滚。',
+        verdict: '何时选 L4（多 Agent）：高频重复、容错率低、确需“执行与复核分权”时才值得搭建。'
+      }
+    };
+
+    const btns = document.querySelectorAll('.tabs button');
+    const aiEl = document.getElementById('d-ai');
+    const huEl = document.getElementById('d-human');
+    const riEl = document.getElementById('d-risk');
+    const veEl = document.getElementById('d-verdict');
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = data[btn.dataset.lvl];
+        btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        aiEl.textContent = d.ai;
+        huEl.textContent = d.human;
+        riEl.textContent = d.risk;
+        veEl.innerHTML = `<strong>${d.verdict.split('：')[0]}：</strong>${d.verdict.split('：')[1]}`;
+      });
+    });
+  </script>
+</body>
+</html>

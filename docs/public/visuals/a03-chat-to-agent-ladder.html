@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 从聊天到执行的 4 级阶梯｜桔子哥的AI探索 A03</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.98rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 22px; color: var(--text-2); font-size: 0.92rem; max-width: 66ch; }
+
+    .ladder {
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .ladder-head {
+      display: grid;
+      grid-template-columns: 150px 1.15fr 1.15fr 1fr;
+      gap: 14px;
+      padding: 13px 22px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .rung {
+      display: grid;
+      grid-template-columns: 150px 1.15fr 1.15fr 1fr;
+      gap: 14px;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--divider);
+      align-items: start;
+      font-size: 0.81rem;
+      color: var(--text-2);
+    }
+
+    .rung:last-child { border-bottom: 0; }
+    .rung--l3 { background: linear-gradient(90deg, rgba(234, 244, 230, 0.42) 0%, #FFFFFF 30%); }
+    .rung--l4 { background: linear-gradient(90deg, rgba(253, 243, 235, 0.5) 0%, #FFFFFF 30%); }
+
+    .lvl-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      background: var(--bg-soft);
+      color: var(--text-2);
+    }
+
+    .rung--l2 .lvl-tag { background: var(--blue-soft); color: var(--blue); }
+    .rung--l3 .lvl-tag { background: var(--brand-soft); color: var(--brand); }
+    .rung--l4 .lvl-tag { background: var(--orange-soft); color: #B45919; }
+
+    .lvl-col h2 {
+      margin: 0 0 2px;
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .lvl-col small { display: block; font-size: 0.74rem; color: var(--text-3); }
+
+    .cell strong { display: block; color: var(--text-1); font-size: 0.82rem; margin-bottom: 2px; }
+    .cell p { margin: 0; line-height: 1.5; }
+
+    .side-pill {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .side--none { background: var(--bg-soft); color: var(--text-2); }
+    .side--read { background: var(--blue-soft); color: var(--blue); }
+    .side--write { background: var(--orange-soft); color: #B45919; }
+    .side--high { background: var(--red-soft); color: var(--red); }
+
+    /* 4 parts of a real agent */
+    .parts-card {
+      margin-top: 18px;
+      padding: 18px 22px;
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .parts-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px 14px;
+      margin-bottom: 13px;
+    }
+
+    .parts-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1rem; font-weight: 600; }
+    .parts-head span { font-size: 0.76rem; color: var(--text-3); }
+
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .part {
+      padding: 12px 13px;
+      border-radius: 13px;
+      background: var(--bg-soft);
+    }
+
+    .part-k {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .part--orange .part-k { color: #B45919; background: var(--orange-soft); }
+    .part--blue .part-k { color: var(--blue); background: var(--blue-soft); }
+    .part--red .part-k { color: var(--red); background: var(--red-soft); }
+
+    .part h3 { margin: 0 0 4px; font-family: var(--font-serif); font-size: 0.9rem; font-weight: 600; color: var(--text-1); }
+    .part p { margin: 0; font-size: 0.77rem; color: var(--text-2); line-height: 1.5; }
+
+    footer {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 14px;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    @container (max-width: 740px) {
+      .ladder-head { display: none; }
+      .rung { grid-template-columns: 1fr; gap: 8px; padding: 14px 16px; }
+      .parts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @container (max-width: 440px) {
+      .parts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A03 从聊天到 Agent · 30秒看懂能力阶梯</div>
+      <h1>别把「回答得更聪明」当成在干活：AI 能力的 <em>4 级阶梯</em></h1>
+      <p class="lead">是否需要上 Agent，看的不是问题难不难，而是任务有没有<strong>外部状态变化、多步工具调用与失败代价</strong>。</p>
+    </header>
+
+    <section class="ladder" aria-label="AI 从聊天到多 Agent 的四级能力阶梯">
+      <div class="ladder-head" aria-hidden="true">
+        <span>能力层级</span>
+        <span>外部副作用与典型形态</span>
+        <span>所需底座与权限</span>
+        <span>适用场景与停止方式</span>
+      </div>
+
+      <article class="rung rung--l1">
+        <div class="lvl-col">
+          <span class="lvl-tag">L1 · 回答层</span>
+          <h2>纯聊天对话</h2>
+          <small>只生成文字建议</small>
+        </div>
+        <div class="cell">
+          <span class="side-pill side--none">无外部副作用</span>
+          <p>ChatGPT / 豆包 / DeepSeek 常规对话；复制粘贴给材料，输出草稿或思路。</p>
+        </div>
+        <div class="cell">
+          <strong>仅需底层大模型</strong>
+          <p>无需文件读写权限，不需要外部工具连接。</p>
+        </div>
+        <div class="cell">
+          <strong>只需想清楚或改稿</strong>
+          <p>不满意直接重问或换提示词，零系统风险。</p>
+        </div>
+      </article>
+
+      <article class="rung rung--l2">
+        <div class="lvl-col">
+          <span class="lvl-tag">L2 · 查证层</span>
+          <h2>工具辅助对话</h2>
+          <small>会查资料与算账</small>
+        </div>
+        <div class="cell">
+          <span class="side-pill side--read">以只读检索为主</span>
+          <p>开启联网搜索、代码沙箱计算、或通过 MCP 查 Notion / 数据库里的已有资料。</p>
+        </div>
+        <div class="cell">
+          <strong>模型 ＋ 只读工具 / MCP</strong>
+          <p>授予限定范围的读取授权，人主导每一步提问。</p>
+        </div>
+        <div class="cell">
+          <strong>需要外部事实依据</strong>
+          <p>验收重点是核对引用链接与原始数据源。</p>
+        </div>
+      </article>
+
+      <article class="rung rung--l3">
+        <div class="lvl-col">
+          <span class="lvl-tag">L3 · 执行层 ★</span>
+          <h2>单 Agent 自主执行</h2>
+          <small>拆步骤并改变文件状态</small>
+        </div>
+        <div class="cell">
+          <span class="side-pill side--write">会产生本地/外部写入</span>
+          <p>WorkBuddy、豆包工作、OpenClaw、Hermes Agent、Claude Code / Codex。</p>
+        </div>
+        <div class="cell">
+          <strong>模型 ＋ 工具 ＋ 记忆 ＋ 权限</strong>
+          <p>限定工作目录与最小权限，按目标循环检查进度与纠错。</p>
+        </div>
+        <div class="cell">
+          <strong>输入输出明确且可验收</strong>
+          <p>异常自动中止并报告漏项；外发动作须停在草稿由人确认。</p>
+        </div>
+      </article>
+
+      <article class="rung rung--l4">
+        <div class="lvl-col">
+          <span class="lvl-tag">L4 · 协同层</span>
+          <h2>多 Agent 工作流</h2>
+          <small>分权、独立复核与归档</small>
+        </div>
+        <div class="cell">
+          <span class="side-pill side--high">多步串联 · 权限隔离</span>
+          <p>如主控拆解 → 执行员拉数据 → 审核员挑错 → 人批准后才同步归档或发布。</p>
+        </div>
+        <div class="cell">
+          <strong>角色分工 ＋ 审批闸门 ＋ 回滚</strong>
+          <p>执行与审核分权，防止同一 Agent“既当运动员又当裁判”。</p>
+        </div>
+        <div class="cell">
+          <strong>确有复核或分权刚需才上</strong>
+          <p>不是默认升级；说不清验收标准前绝不盲目上多 Agent。</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="parts-card" aria-label="组成真正 Agent 的四个零件">
+      <div class="parts-head">
+        <h2>拆开看：一个能稳定干活的 Agent，由哪 4 个零件拼成？</h2>
+        <span>模型只是其中 1 块，真正决定稳不稳的是后 3 块</span>
+      </div>
+      <div class="parts-grid">
+        <div class="part">
+          <span class="part-k">01 · 大脑</span>
+          <h3>大模型引擎</h3>
+          <p>负责理解目标、拆解子任务、判断工具返回结果是否达标。</p>
+        </div>
+        <div class="part part--blue">
+          <span class="part-k">02 · 双手</span>
+          <h3>工具与 MCP 协议</h3>
+          <p>通过函数调用、MCP 或 CLI 连接本地目录、表格、Notion 与业务软件。</p>
+        </div>
+        <div class="part part--orange">
+          <span class="part-k">03 · 经验</span>
+          <h3>记忆与 Skill 规则</h3>
+          <p>保存项目上下文、字段口径与固定检查清单，避免每次从零教起。</p>
+        </div>
+        <div class="part part--red">
+          <span class="part-k">04 · 刹车</span>
+          <h3>权限边界与审批</h3>
+          <p>限定最小目录、记录操作日志，在高危外部写入前强制交人确认。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>能力层级示意（非严格产品排他分类）；参考 MCP 架构文档（2026-07-28）与本站审稿协作规范</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+</body>
+</html>

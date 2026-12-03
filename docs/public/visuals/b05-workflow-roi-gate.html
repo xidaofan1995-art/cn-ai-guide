@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B05 · AI 自动化值不值得做？净省时间账本与红线</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--muted); }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .preset {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 12.8px; font-weight: 600;
+      padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .preset[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFF; }
+
+    .calc-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: stretch; }
+    .sliders {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 13px;
+    }
+    .ctrl-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
+    .ctrl-top label { font-weight: 600; color: var(--ink); }
+    .val { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--green); }
+    input[type="range"] { width: 100%; accent-color: var(--green); cursor: pointer; }
+
+    .result-panel {
+      border: 1.5px solid var(--green); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--bg); transition: border-color .2s;
+    }
+    .result-panel.warn { border-color: var(--orange); }
+    .result-panel.bad { border-color: var(--red); }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: var(--surface); border-radius: 12px; padding: 12px 13px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-num { font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 700; color: var(--green); }
+    .result-panel.warn .kpi-num { color: var(--orange); }
+    .result-panel.bad .kpi-num { color: var(--red); }
+
+    .verdict {
+      border-radius: 10px; padding: 11px 13px; font-size: 13px; line-height: 1.55;
+      background: var(--green-soft); color: var(--ink);
+    }
+    .result-panel.warn .verdict { background: var(--orange-soft); }
+    .result-panel.bad .verdict { background: var(--red-soft); }
+
+    .formula-bar {
+      margin-top: 12px; font-family: "JetBrains Mono", monospace; font-size: 11.5px;
+      color: var(--ink-2); background: var(--surface); padding: 9px 12px; border-radius: 10px;
+    }
+
+    .no-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .no-item {
+      border: 1px solid rgba(196,69,54,.2); background: var(--red-soft);
+      border-radius: 12px; padding: 12px 13px;
+    }
+    .no-item strong { display: block; font-size: 13px; color: var(--red); margin-bottom: 4px; }
+    .no-item p { font-size: 12.2px; color: var(--ink-2); }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+
+    @container (max-width: 760px) {
+      .calc-layout { grid-template-columns: 1fr; }
+      .no-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @container (max-width: 500px) {
+      .no-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 B05 自动化 ROI 筛子 · 先跑通单任务，再加复杂度</div>
+    <h1>AI 工作流不是越复杂越好：<span>先算清「净省时间账」</span></h1>
+    <p class="subtitle">很多自动化看起来省时，一旦把<strong>人工核验、返工修改和每周维护</strong>算进去，回收期立刻从 3 周拉长到 1 年。拖动滑块试算你的任务。</p>
+
+    <section class="card" aria-label="自动化净省时间与回收期试算器">
+      <div class="sec-head">
+        <div class="sec-title">一、交互式「自动化时间账本」（教学构造算例，非实测）</div>
+        <div class="sec-note">净省 = N × (手工 − 核验) − 维护</div>
+      </div>
+
+      <div class="preset-row" role="group" aria-label="典型样例预设">
+        <button class="preset" type="button" data-p="good" aria-pressed="true">✅ 理想样例：核验仅 4 分钟（3.7 周回本）</button>
+        <button class="preset" type="button" data-p="trap" aria-pressed="false">⚠️ 返工陷阱：核验涨到 10 分钟（48 周才回本）</button>
+        <button class="preset" type="button" data-p="low" aria-pressed="false">🛑 低频复杂：每周只做 2 次（越自动越亏）</button>
+      </div>
+
+      <div class="calc-layout">
+        <div class="sliders">
+          <div>
+            <div class="ctrl-top"><label for="r-freq">每周重复次数 N</label><span class="val" id="v-freq">20 次/周</span></div>
+            <input id="r-freq" type="range" min="1" max="60" value="20" />
+          </div>
+          <div>
+            <div class="ctrl-top"><label for="r-manual">手工单次耗时</label><span class="val" id="v-manual">12 分钟</span></div>
+            <input id="r-manual" type="range" min="2" max="60" value="12" />
+          </div>
+          <div>
+            <div class="ctrl-top"><label for="r-review">自动化后人工核验 / 返工耗时</label><span class="val" id="v-review">4 分钟</span></div>
+            <input id="r-review" type="range" min="0" max="45" value="4" />
+          </div>
+          <div>
+            <div class="ctrl-top"><label for="r-maint">每周工作流维护 / 报错排查</label><span class="val" id="v-maint">30 分钟/周</span></div>
+            <input id="r-maint" type="range" min="0" max="120" step="5" value="30" />
+          </div>
+          <div>
+            <div class="ctrl-top"><label for="r-build">前期搭建与调试总投入</label><span class="val" id="v-build">8 小时</span></div>
+            <input id="r-build" type="range" min="1" max="40" value="8" />
+          </div>
+        </div>
+
+        <div class="result-panel" id="panel">
+          <div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-label">每周净省时间</div>
+                <div class="kpi-num" id="o-net">+130 分</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">静态回本周期</div>
+                <div class="kpi-num" id="o-payback">3.7 周</div>
+              </div>
+            </div>
+            <div class="verdict" id="o-verdict">
+              <strong>结论：值得先做成「模板 / 单 Agent 最小闭环」。</strong> 每周稳定净省超过 2 小时，约 3.7 周即可收回 8 小时搭建投入。上线后仍须连续记录真实合格率分母。
+            </div>
+          </div>
+          <div class="formula-bar" id="o-formula">
+            20 × (12 − 4) − 30 = +130 分钟/周 ｜ 搭建 480 分钟 ÷ 130 ≈ 3.7 周
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="四类不要盲目自动化的红线">
+      <div class="sec-head">
+        <div class="sec-title">二、这 4 类任务，先别碰全自动（宁可手工 + 提示词模板）</div>
+        <div class="sec-note">风险无法接受时，即使省时间也不应自动执行</div>
+      </div>
+      <div class="no-grid">
+        <div class="no-item">
+          <strong>1. 手工都还没跑通</strong>
+          <p>连自己做一遍都说不清输入输出字段，自动化只会把混乱放大。</p>
+        </div>
+        <div class="no-item">
+          <strong>2. 验收全靠“看感觉”</strong>
+          <p>缺乏明确合格标准时，AI 产出每次都要逐字重写，核验成本吃光收益。</p>
+        </div>
+        <div class="no-item">
+          <strong>3. 不可逆外部动作</strong>
+          <p>对外发邮件、删库、付款、改正式线上页，只做草稿自动化，必留人工闸门。</p>
+        </div>
+        <div class="no-item">
+          <strong>4. 偶发一次性任务</strong>
+          <p>一季度只干一次的事，花 10 小时搭复杂多 Agent 纯属“为了自动化而自动化”。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>教学构造算例（忽略 API 费用与误操作损失），不代表作者业务实测或回报承诺</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const els = {
+      freq: document.getElementById('r-freq'),
+      manual: document.getElementById('r-manual'),
+      review: document.getElementById('r-review'),
+      maint: document.getElementById('r-maint'),
+      build: document.getElementById('r-build')
+    };
+    const PRESETS = {
+      good: { freq: 20, manual: 12, review: 4, maint: 30, build: 8 },
+      trap: { freq: 20, manual: 12, review: 10, maint: 30, build: 8 },
+      low:  { freq: 2,  manual: 20, review: 10, maint: 35, build: 12 }
+    };
+    function render() {
+      const n = +els.freq.value;
+      const m = +els.manual.value;
+      const r = +els.review.value;
+      const mt = +els.maint.value;
+      const b = +els.build.value;
+      document.getElementById('v-freq').textContent = `${n} 次/周`;
+      document.getElementById('v-manual').textContent = `${m} 分钟`;
+      document.getElementById('v-review').textContent = `${r} 分钟`;
+      document.getElementById('v-maint').textContent = `${mt} 分钟/周`;
+      document.getElementById('v-build').textContent = `${b} 小时`;
+
+      const net = n * (m - r) - mt;
+      const buildMin = b * 60;
+      const panel = document.getElementById('panel');
+      const oNet = document.getElementById('o-net');
+      const oPay = document.getElementById('o-payback');
+      const oVer = document.getElementById('o-verdict');
+      const oFor = document.getElementById('o-formula');
+
+      oNet.textContent = `${net >= 0 ? '+' : ''}${net} 分`;
+      panel.classList.remove('warn', 'bad');
+
+      if (net <= 0) {
+        panel.classList.add('bad');
+        oPay.textContent = '无法回本';
+        oVer.innerHTML = '<strong>结论：绝对不要做成自动化！</strong> 核验与维护时间已经超过省下的手工时间，建议直接回归「手工 + 固定提示词模板」。';
+        oFor.textContent = `${n} × (${m} − ${r}) − ${mt} = ${net} 分钟/周 ｜ 净收益为负，建议停建`;
+      } else {
+        const weeks = buildMin / net;
+        oPay.textContent = `${weeks.toFixed(1)} 周`;
+        oFor.textContent = `${n} × (${m} − ${r}) − ${mt} = +${net} 分钟/周 ｜ 搭建 ${buildMin} 分钟 ÷ ${net} ≈ ${weeks.toFixed(1)} 周`;
+        if (weeks <= 8) {
+          oVer.innerHTML = `<strong>结论：值得先做成「模板 / 单 Agent 最小闭环」。</strong> 静态回本约 ${weeks.toFixed(1)} 周；上线后请持续记录「总次数 / 合格次数 / 返工耗时」真实分母。`;
+        } else if (weeks <= 24) {
+          panel.classList.add('warn');
+          oVer.innerHTML = `<strong>结论：谨慎推进，先压缩「核验耗时」或降低搭建复杂度。</strong> 回本需 ${weeks.toFixed(1)} 周，若工具改版或规则微调，很容易还没回本就报废。`;
+        } else {
+          panel.classList.add('bad');
+          oVer.innerHTML = `<strong>结论：性价比偏低（需 ${weeks.toFixed(1)} 周才回本）。</strong> 说明核验/返工成本太高或频率太低，优先先优化手工 SOP，不必上自动化。`;
+        }
+      }
+    }
+    Object.values(els).forEach(el => el.addEventListener('input', () => {
+      document.querySelectorAll('.preset').forEach(p => p.setAttribute('aria-pressed', 'false'));
+      render();
+    }));
+    document.querySelectorAll('.preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset').forEach(p => p.setAttribute('aria-pressed', p === btn ? 'true' : 'false'));
+        const p = PRESETS[btn.dataset.p];
+        Object.keys(p).forEach(k => els[k].value = p[k]);
+        render();
+      });
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 世界的 4 层积木图｜桔子哥的AI探索 A01</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF;
+      --bg-soft: #F6F7F6;
+      --text-1: #1D1F1C;
+      --text-2: #4A5548;
+      --text-3: #8A9188;
+      --divider: #ECEEEA;
+      --brand: #2F7D46;
+      --brand-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: clamp(18px, 3.5dvw, 36px);
+      background: var(--bg);
+      color: var(--text-1);
+      font: 400 14.5px/1.65 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      container-type: inline-size;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.38rem, 1rem + 1.8vw, 2.05rem);
+      font-weight: 600;
+      line-height: 1.28;
+      letter-spacing: 0.005em;
+      color: var(--text-1);
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--brand);
+    }
+
+    .lead {
+      margin: 0 0 24px;
+      color: var(--text-2);
+      font-size: 0.92rem;
+      max-width: 64ch;
+    }
+
+    /* Main airy card matching GardenAIMap */
+    .garden-board {
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .board-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .board-head span {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    .rows {
+      display: grid;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 164px minmax(0, 1fr);
+      gap: 20px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--divider);
+      align-items: start;
+    }
+
+    .row:last-child { border-bottom: 0; }
+
+    .row--highlight {
+      background: linear-gradient(90deg, rgba(234, 244, 230, 0.42) 0%, #FFFFFF 36%);
+    }
+
+    .row--agent {
+      background: linear-gradient(90deg, rgba(253, 243, 235, 0.55) 0%, #FFFFFF 36%);
+    }
+
+    .row-meta {
+      padding-top: 2px;
+    }
+
+    .row-step {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      margin-bottom: 3px;
+    }
+
+    .row--agent .row-step { color: #C2631F; }
+    .row--highlight .row-step { color: var(--brand); }
+
+    .row-meta h3 {
+      margin: 0 0 3px;
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .row-meta p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-3);
+      line-height: 1.45;
+    }
+
+    .row-content {
+      display: grid;
+      gap: 10px;
+    }
+
+    .split-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .cluster {
+      padding: 10px 13px;
+      background: var(--bg-soft);
+      border-radius: 12px;
+    }
+
+    .cluster--orange {
+      background: var(--orange-soft);
+    }
+
+    .cluster--green {
+      background: #F3F8F1;
+    }
+
+    .cluster-label {
+      margin: 0 0 7px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+
+    .cluster--orange .cluster-label { color: #B45919; }
+    .cluster--green .cluster-label { color: var(--brand); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .chips li {
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--divider);
+      color: var(--text-1);
+      white-space: nowrap;
+    }
+
+    .chips li strong {
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .chips li span {
+      color: var(--text-3);
+      font-size: 0.74rem;
+      margin-left: 3px;
+    }
+
+    .clarify {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-2);
+    }
+
+    .clarify strong { color: var(--text-1); }
+
+    /* Bottom 4-column delivery strip */
+    .delivery-wrap {
+      margin-top: 20px;
+      padding: 18px 22px;
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .delivery-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px 14px;
+      margin-bottom: 14px;
+    }
+
+    .delivery-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .delivery-head span {
+      font-size: 0.78rem;
+      color: var(--text-3);
+    }
+
+    .delivery-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .d-card {
+      padding: 12px 13px;
+      border-radius: 13px;
+      background: var(--bg-soft);
+      border: 1px solid transparent;
+    }
+
+    .d-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 7px;
+    }
+
+    .d-tag--green { background: var(--brand-soft); color: var(--brand); }
+    .d-tag--orange { background: var(--orange-soft); color: #B45919; }
+    .d-tag--blue { background: var(--blue-soft); color: var(--blue); }
+    .d-tag--slate { background: #EAECE9; color: var(--text-2); }
+
+    .d-card h3 {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .d-card p {
+      margin: 0;
+      font-size: 0.77rem;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    footer {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 14px;
+      font-size: 0.74rem;
+      color: var(--text-3);
+    }
+
+    @container (max-width: 700px) {
+      .row { grid-template-columns: 1fr; gap: 10px; padding: 14px 16px; }
+      .split-cols { grid-template-columns: 1fr; }
+      .delivery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @container (max-width: 440px) {
+      .delivery-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A01 全景认知 · 30秒建立坐标系</div>
+      <h1>别把公司、模型和智能体混为一谈：<em>AI 世界的 4 层结构</em></h1>
+      <p class="lead">从下往上看：大模型只是负责思考的「大脑」，App 与客户端是「驾驶舱」；只有接上文件、工具与权限的智能体，才长出了能替你干活的「双手」。</p>
+    </header>
+
+    <section class="garden-board" aria-label="AI 四层架构全景图">
+      <div class="board-head">
+        <h2>从研发底座到执行双手</h2>
+        <span>2026-12-01 口径 · 4 层分工</span>
+      </div>
+
+      <div class="rows">
+        <article class="row row--agent">
+          <div class="row-meta">
+            <span class="row-step">04 · 双手</span>
+            <h3>智能体 Agent</h3>
+            <p>拆步骤、读写文件、调软件执行</p>
+          </div>
+          <div class="row-content">
+            <div class="split-cols">
+              <div class="cluster cluster--orange">
+                <p class="cluster-label">办公与代码智能体（开箱即用）</p>
+                <ul class="chips" role="list">
+                  <li><strong>WorkBuddy</strong><span>腾讯</span></li>
+                  <li><strong>豆包工作</strong><span>字节</span></li>
+                  <li><strong>阿里悟空</strong><span>钉钉</span></li>
+                  <li><strong>ChatGPT Work / Codex</strong></li>
+                  <li><strong>Claude Code</strong></li>
+                </ul>
+              </div>
+              <div class="cluster">
+                <p class="cluster-label">开源自托管 Agent 底座（极客自控）</p>
+                <ul class="chips" role="list">
+                  <li><strong>OpenClaw</strong><span>消息与工具网关</span></li>
+                  <li><strong>Hermes Agent</strong><span>记忆与自进化</span></li>
+                </ul>
+              </div>
+            </div>
+            <p class="clarify"><strong>防混淆：</strong>WorkBuddy 不是单一模型；Hermes Agent 是智能体框架，同团队的 Hermes 4 才是底层大模型。</p>
+          </div>
+        </article>
+
+        <article class="row">
+          <div class="row-meta">
+            <span class="row-step">03 · 驾驶舱</span>
+            <h3>对话入口与客户端</h3>
+            <p>日常交互界面或多模型聚合台</p>
+          </div>
+          <div class="row-content">
+            <div class="split-cols">
+              <div class="cluster">
+                <p class="cluster-label">厂商官方聊天产品（含搜索/附件）</p>
+                <ul class="chips" role="list">
+                  <li><strong>ChatGPT</strong></li>
+                  <li><strong>Claude App</strong></li>
+                  <li><strong>Gemini</strong></li>
+                  <li><strong>豆包 App</strong></li>
+                  <li><strong>Kimi / 千问 / 元宝</strong></li>
+                </ul>
+              </div>
+              <div class="cluster">
+                <p class="cluster-label">多模型聚合客户端（自由换大脑）</p>
+                <ul class="chips" role="list">
+                  <li><strong>Cherry Studio</strong><span>桌面工作台</span></li>
+                  <li>接云端 API / 本地权重 / MCP 工具</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="row row--highlight">
+          <div class="row-meta">
+            <span class="row-step">02 · 大脑</span>
+            <h3>大模型引擎</h3>
+            <p>决定理解上限、推理力与成本</p>
+          </div>
+          <div class="row-content">
+            <div class="split-cols">
+              <div class="cluster cluster--green">
+                <p class="cluster-label">海外前沿三大阵营</p>
+                <ul class="chips" role="list">
+                  <li><strong>GPT-6.2</strong><span>Astra / Sol</span></li>
+                  <li><strong>Claude</strong><span>Fable 5.2 / 5.5</span></li>
+                  <li><strong>Gemini 4</strong><span>Neon / Carbon</span></li>
+                </ul>
+              </div>
+              <div class="cluster">
+                <p class="cluster-label">国产主力阵营</p>
+                <ul class="chips" role="list">
+                  <li><strong>DeepSeek</strong><span>V4</span></li>
+                  <li><strong>Qwen4</strong><span>Max</span></li>
+                  <li><strong>豆包 Seed 2</strong></li>
+                  <li><strong>Kimi K3</strong></li>
+                  <li><strong>GLM-5</strong></li>
+                  <li><strong>MiniMax M3</strong></li>
+                </ul>
+              </div>
+            </div>
+            <p class="clarify"><strong>防混淆：</strong>GPT-6.2 是模型版本，OpenAI 是公司；横向对比必须写清具体型号与推理档位。</p>
+          </div>
+        </article>
+
+        <article class="row">
+          <div class="row-meta">
+            <span class="row-step">01 · 底座</span>
+            <h3>研发公司</h3>
+            <p>提供云服务、API 与开放权重</p>
+          </div>
+          <div class="row-content">
+            <ul class="chips" role="list">
+              <li><strong>OpenAI</strong></li>
+              <li><strong>Anthropic</strong></li>
+              <li><strong>Google DeepMind</strong></li>
+              <li><strong>字节跳动</strong></li>
+              <li><strong>阿里巴巴</strong></li>
+              <li><strong>深度求索</strong></li>
+              <li><strong>月之暗面</strong></li>
+              <li><strong>智谱 AI</strong></li>
+              <li><strong>腾讯</strong></li>
+              <li><strong>稀宇 MiniMax</strong></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="delivery-wrap" aria-label="交付物能力边界">
+      <div class="delivery-head">
+        <h2>为什么 GPT 能画图，却不能直接输出视频？</h2>
+        <span>同一产品背后，4 类交付物调用的是不同引擎</span>
+      </div>
+      <div class="delivery-grid">
+        <div class="d-card">
+          <span class="d-tag d-tag--green">原生文本 / 读图</span>
+          <h3>文字方案与识图</h3>
+          <p><strong>GPT-6.2 Sol</strong> 原生接收文字与图片、输出文字，适合写作与读截图。</p>
+        </div>
+        <div class="d-card">
+          <span class="d-tag d-tag--orange">独立图像引擎</span>
+          <h3>海报与概念配图</h3>
+          <p>ChatGPT 内出图实际调用 <strong>ChatGPT Images</strong>；看懂图 ≠ 会画图。</p>
+        </div>
+        <div class="d-card">
+          <span class="d-tag d-tag--blue">专用视频入口</span>
+          <h3>视频成片交付</h3>
+          <p>文本大模型本体<strong>不直接生视频</strong>，需走 <strong>Google Veo</strong> 等专用入口。</p>
+        </div>
+        <div class="d-card">
+          <span class="d-tag d-tag--slate">智能体授权执行</span>
+          <h3>改本地文件与批处理</h3>
+          <p>需由 <strong>WorkBuddy / 豆包工作 / OpenClaw</strong> 在最小授权目录内执行并验收。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>来源：OpenAI · Anthropic · Google · 字节 · 阿里 · 腾讯 · OpenClaw · Nous Research 官方文档（2026-12-01）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+</body>
+</html>

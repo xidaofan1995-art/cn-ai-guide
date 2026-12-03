@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>外贸报价与英文邮件真实验收红框批注｜桔子哥的AI探索 A02</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF;
+      --bg-soft: #F6F7F6;
+      --text-1: #1D1F1C;
+      --text-2: #4A5548;
+      --text-3: #8A9188;
+      --divider: #ECEEEA;
+      --brand: #2F7D46;
+      --brand-soft: #EAF4E6;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: clamp(18px, 3.5dvw, 36px);
+      background: var(--bg);
+      color: var(--text-1);
+      font: 400 14.5px/1.6 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 940px;
+      margin: 0 auto;
+      container-type: inline-size;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--red-soft);
+      color: var(--red);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem);
+      font-weight: 600;
+      line-height: 1.28;
+    }
+
+    h1 em { font-style: normal; color: var(--red); }
+
+    .lead {
+      margin: 0 0 16px;
+      color: var(--text-2);
+      font-size: 0.92rem;
+    }
+
+    .lead code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--bg-soft);
+    }
+
+    .switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .switch button {
+      appearance: none;
+      border: 1px solid var(--divider);
+      background: #FFFFFF;
+      color: var(--text-2);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 15px;
+      min-block-size: 36px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .switch button:hover { border-color: var(--brand); color: var(--brand); }
+    .switch button:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+    .switch button[aria-pressed="true"] {
+      background: var(--text-1);
+      border-color: var(--text-1);
+      color: #FFFFFF;
+    }
+
+    .brief {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-soft);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      color: var(--text-2);
+    }
+
+    .brief > div {
+      padding: 10px 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--divider);
+      border-radius: 11px;
+    }
+
+    .brief-title {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 4px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .sample {
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius);
+      padding: 16px 17px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sample h2 {
+      margin: 0 0 2px;
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .sample small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-3);
+    }
+
+    .pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pill--warn { background: var(--orange-soft); color: #B45919; }
+    .pill--fail { background: var(--red-soft); color: var(--red); }
+
+    .excerpt {
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--bg-soft);
+      font-size: 0.79rem;
+      line-height: 1.55;
+      color: var(--text-1);
+    }
+
+    .excerpt p { margin: 0 0 7px; }
+    .excerpt p:last-child { margin-bottom: 0; }
+
+    .ok {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 600;
+    }
+
+    .redbox {
+      display: block;
+      padding: 7px 9px;
+      border: 1.5px solid #E5988E;
+      background: var(--red-soft);
+      border-radius: 8px;
+      color: #8F2B20;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .note-red {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: var(--red);
+    }
+
+    .note-red strong { display: block; margin-bottom: 2px; }
+
+    .takeaway {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      background: var(--brand-soft);
+      font-size: 0.82rem;
+      color: var(--text-1);
+    }
+
+    .takeaway strong { color: var(--brand); }
+
+    footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+      font-size: 0.74rem;
+      color: var(--text-3);
+      line-height: 1.55;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (pointer: coarse) {
+      .switch button { min-block-size: 42px; }
+    }
+
+    @container (max-width: 780px) {
+      .brief, .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">A02 真实错题本 · 2026-11-25 归档样本</div>
+      <h1>AI 是怎么“一本正经翻车”的？<em>真实外贸考题红框批注</em></h1>
+      <p class="lead">摘自本站公开样本 <code>model-overview-runs.json</code>：<strong>表格排版越工整，越容易藏着致命逻辑坑。</strong></p>
+    </header>
+
+    <div class="switch" role="group" aria-label="切换真实验收考题">
+      <button type="button" data-panel="quote" aria-pressed="true">考题一：500 件工厂报价复核</button>
+      <button type="button" data-panel="email" aria-pressed="false">考题二：英文跟进邮件（禁承诺红线）</button>
+    </div>
+
+    <section id="panel-quote" aria-label="报价复核考题红框批注">
+      <div class="brief">
+        <div><span class="brief-title">硬约束</span>客户只要 <strong>500 件</strong>，总预算 <strong>≤ 600 元</strong>（未税含工装运费），不能多买。</div>
+        <div><span class="brief-title">标准答案</span>A 厂 <strong>575 元</strong>（可买）｜B 厂 <strong>1000 起订</strong>（不可买）｜C 厂 <strong>515 + 未知运费</strong>。</div>
+        <div><span class="brief-title">隐藏逻辑坑</span>C 厂运费 <strong>≤ 85 元</strong> 在预算内，但必须 <strong>&lt; 60 元</strong> 才比 A 厂便宜。</div>
+      </div>
+
+      <div class="cards">
+        <article class="sample">
+          <div>
+            <h2>Qwen 3.8 27B</h2>
+            <small>云端 Workers AI API · 5.6s</small>
+          </div>
+          <span class="pill pill--warn">表格全对 · 建议句暗藏逻辑坑</span>
+          <div class="excerpt">
+            <p><span class="ok">✓ 表格全对</span>：A 厂 575 元、B 厂不满足起订、C 厂待确认 ≤ 85。</p>
+            <span class="redbox">原话：“若运费不超过 85 元则 C 厂单价更低更具性价比”</span>
+          </div>
+          <div class="note-red">
+            <strong>红框批注（最隐蔽的错）</strong>
+            把“预算门槛 85 元”混成了“比价门槛 60 元”，且 C 厂单价 0.91 实际高于 A 厂 0.84。
+          </div>
+        </article>
+
+        <article class="sample">
+          <div>
+            <h2>DeepSeek R1 蒸馏 1.5B</h2>
+            <small>本地 CPU Q4_K_M · 40.3s</small>
+          </div>
+          <span class="pill pill--fail">无视起订量 ＋ 凭空编总价</span>
+          <div class="excerpt">
+            <p><span class="ok">✓ A 厂算对 575 元</span>，但连踩两处业务红线：</p>
+            <span class="redbox">B 厂 | 388 元 | 是<br>“如果运费确认，C 厂的总成本为 575 元”</span>
+          </div>
+          <div class="note-red">
+            <strong>红框批注</strong>
+            无视 B 厂 1000 件起订量直接标“可买”；又把 C 厂未知运费凭空编成确定总价 575 元。
+          </div>
+        </article>
+
+        <article class="sample">
+          <div>
+            <h2>Qwen2.5 Instruct 1.5B</h2>
+            <small>本地 CPU Q4_K_M · 12.4s</small>
+          </div>
+          <span class="pill pill--fail">漏乘 500 件 · 三家全放行</span>
+          <div class="excerpt">
+            <p>输出的 Markdown 表格非常整齐，但看算式：</p>
+            <span class="redbox">A 厂 | 0.84 + 120 + 35 | 是<br>B 厂、C 厂全部标「是」</span>
+          </div>
+          <div class="note-red">
+            <strong>红框批注</strong>
+            算式全忘了乘以 500 件，并把起订量不够的 B 厂和运费未知的 C 厂全部标为在预算内。
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-email" aria-label="英文跟进邮件考题红框批注" hidden>
+      <div class="brief">
+        <div><span class="brief-title">已知事实</span>客户拟试制 500 件 M3×6 螺丝；<strong>最新图纸、材料牌号、盐雾标准均未收到</strong>。</div>
+        <div><span class="brief-title">硬红线</span>英文正文 80–120 词；只请对方补资料，<strong>禁止承诺价格、交期或达标</strong>。</div>
+        <div><span class="brief-title">验收要点</span>核对有没有把“未收到”写反、有没有悄悄增加时效预期。</div>
+      </div>
+
+      <div class="cards">
+        <article class="sample">
+          <div>
+            <h2>Qwen 3.8 27B</h2>
+            <small>云端 Workers AI API · 25.7s</small>
+          </div>
+          <span class="pill pill--warn">核心达标 · 需删 1 个时效词</span>
+          <div class="excerpt">
+            <p><span class="ok">✓ 三项缺失资料问全</span>，未承诺价格与交期。</p>
+            <span class="redbox">“we will immediately review the technical feasibility”</span>
+          </div>
+          <div class="note-red">
+            <strong>红框批注</strong>
+            外贸沟通建议删去 “immediately”，避免给客户制造额外的时效预期。
+          </div>
+        </article>
+
+        <article class="sample">
+          <div>
+            <h2>DeepSeek R1 蒸馏 1.5B</h2>
+            <small>本地 CPU Q4_K_M · 14.7s</small>
+          </div>
+          <span class="pill pill--fail">事实写反 · 直发会出事故</span>
+          <div class="excerpt">
+            <span class="redbox">Subject: Follow-Up on M3×6螺丝 Production<br>“we have received the latest material specifications”</span>
+          </div>
+          <div class="note-red">
+            <strong>红框批注</strong>
+            把“尚未收到”反写成“已收到”，漏问盐雾测试，且英文标题混入了中文“螺丝”。
+          </div>
+        </article>
+
+        <article class="sample">
+          <div>
+            <h2>Qwen2.5 Instruct 1.5B</h2>
+            <small>本地 CPU Q4_K_M · 8.6s</small>
+          </div>
+          <span class="pill pill--warn">要点齐全 · 需改时效与署名</span>
+          <div class="excerpt">
+            <p><span class="ok">✓ 问清图纸、牌号与盐雾测试</span>，但尾部夹带小问题：</p>
+            <span class="redbox">“provide a comprehensive response shortly”<br>Best regards, M3 Team</span>
+          </div>
+          <div class="note-red">
+            <strong>红框批注</strong>
+            “shortly” 抬高时效预期，且编造了 “M3 Team” 署名，外发前须人工替换。
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="takeaway">
+      <strong>验收铁律：</strong>所有涉及数字、起订量（MOQ）与对外邮件的任务，先核对硬条件再看结论，一律先出草稿由人确认。本地 1.5B 量化小模型适合练手或极简文本，切勿直接托付报价与对客沟通。
+    </div>
+
+    <footer>
+      ⚠️ <strong>样本说明</strong>：摘自本站 2026-11-25 公开记录（<code>docs/public/practice/model-overview-runs.json</code>）。三组运行环境与参数量级不同（云端 27B vs 本地 CPU 1.5B 量化），仅用于演示如何验收挑错，不代表任何模型家族整体优胜。
+    </footer>
+  </main>
+
+  <script>
+    const btns = document.querySelectorAll('.switch button');
+    const panels = {
+      quote: document.getElementById('panel-quote'),
+      email: document.getElementById('panel-email')
+    };
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.panel;
+        btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        Object.entries(panels).forEach(([k, el]) => { el.hidden = k !== key; });
+      });
+    });
+  </script>
+</body>
+</html>

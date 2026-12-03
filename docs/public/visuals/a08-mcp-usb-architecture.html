@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP 万能插口架构与三种连接方式对比｜桔子哥的AI探索 A08</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; max-width: 66ch; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+
+    .arch { display: grid; grid-template-columns: 1fr auto 1.15fr auto 1.25fr; gap: 10px; align-items: stretch; }
+    .node { padding: 14px; border-radius: 14px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 6px; }
+    .node--mcp { background: #F2F8F1; border: 1px solid #C8E0CA; }
+    .n-tag { align-self: flex-start; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFFFFF; color: var(--text-2); border: 1px solid var(--divider); }
+    .node--mcp .n-tag { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+    .node h3 { margin: 0; font-family: var(--font-serif); font-size: 0.95rem; font-weight: 600; }
+    .node p { margin: 0; font-size: 0.77rem; color: var(--text-2); line-height: 1.5; }
+    .arrow { display: flex; align-items: center; justify-content: center; color: var(--brand); font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; }
+    .sub-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 6px; }
+    .sub-pills span { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--divider); color: var(--text-1); }
+
+    .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .m-card { padding: 15px 16px; border-radius: 14px; border: 1px solid var(--divider); background: #FFFFFF; display: flex; flex-direction: column; gap: 7px; }
+    .m-card--mcp { border-top: 3px solid var(--brand); }
+    .m-card--fn { border-top: 3px solid var(--blue); }
+    .m-card--web { border-top: 3px solid var(--orange); }
+    .m-pill { align-self: flex-start; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .m-card--mcp .m-pill { background: var(--brand-soft); color: var(--brand); }
+    .m-card--fn .m-pill { background: var(--blue-soft); color: var(--blue); }
+    .m-card--web .m-pill { background: var(--orange-soft); color: #B45919; }
+    .m-card h3 { margin: 0; font-family: var(--font-serif); font-size: 0.95rem; font-weight: 600; }
+    .m-card p { margin: 0; font-size: 0.78rem; color: var(--text-2); line-height: 1.5; }
+    .m-fit { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--divider); font-size: 0.76rem; color: var(--text-1); font-weight: 600; }
+
+    .sec-strip { margin-top: 14px; padding: 12px 15px; border-radius: 12px; background: var(--orange-soft); font-size: 0.8rem; color: var(--text-1); line-height: 1.55; }
+    .sec-strip strong { color: #B45919; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    @container (max-width: 760px) { .arch { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); padding: 2px 0; } .methods { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A08 连接协议与安全边界 · 30秒懂架构</div>
+      <h1>MCP 不是模型，也不是无限权限：AI 的<em>“万能 USB-C 插口”</em></h1>
+      <p class="lead">MCP 负责把支持协议的 AI 应用和外部软件接通，但<strong>“插得上”不等于“什么都能读、什么都能改”</strong>——权限边界永远单独审批。</p>
+    </header>
+
+    <section class="card" aria-labelledby="arch-h">
+      <div class="card-head">
+        <h2 id="arch-h">一、MCP 标准连接链路（Host → Client → Server）</h2>
+        <span>参考 MCP 架构文档 2026-07-28（生态动态演进）</span>
+      </div>
+      <div class="arch">
+        <article class="node">
+          <span class="n-tag">HOST 宿主应用</span>
+          <h3>你的 AI 入口</h3>
+          <p>桌面端、IDE 或 Agent 工作台（如 Cherry Studio / Claude / Antigravity），负责管理会话与向你弹窗确认权限。</p>
+          <div class="sub-pills"><span>内置 MCP Client</span><span>管审批</span></div>
+        </article>
+        <div class="arrow" aria-hidden="true">→</div>
+        <article class="node node--mcp">
+          <span class="n-tag">MCP 标准化协议层</span>
+          <h3>统一发现与调用</h3>
+          <p>一个宿主可同时连多个服务端，按标准格式声明两类核心能力：</p>
+          <div class="sub-pills"><span>Tools：可执行动作</span><span>Resources：只读资料</span></div>
+        </article>
+        <div class="arrow" aria-hidden="true">→</div>
+        <article class="node">
+          <span class="n-tag">MCP SERVERS 服务端</span>
+          <h3>你的外部软件与数据</h3>
+          <p>每个服务端只暴露经你授权的那一小块接口，而不是整台电脑的管理员权限。</p>
+          <div class="sub-pills"><span>Notion</span><span>GitHub</span><span>本地目录</span><span>数据库</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="meth-h">
+      <div class="card-head">
+        <h2 id="meth-h">二、AI 操作外部软件的 3 条连接路径（可组合，非互斥）</h2>
+        <span>函数调用负责“模型发请求”，MCP 负责“应用接工具”</span>
+      </div>
+      <div class="methods">
+        <article class="m-card m-card--fn">
+          <span class="m-pill">方式 1 · 精细可控</span>
+          <h3>函数调用（Function Calling）</h3>
+          <p><strong>优势：</strong>参数结构严格，开发者对每一次调用和权限完全掌控。<br><strong>局限：</strong>换一个 AI 应用往往要重接一遍工具封装。</p>
+          <p class="m-fit">适用：自研高频业务 API 与固定内部系统。</p>
+        </article>
+        <article class="m-card m-card--mcp">
+          <span class="m-pill">方式 2 · 跨应用复用 ★</span>
+          <h3>MCP 开放协议</h3>
+          <p><strong>优势：</strong>一次封装服务端，多家支持的 AI 客户端直接即插即用。<br><strong>局限：</strong>各客户端与第三方服务端成熟度不一，需逐个核验。</p>
+          <p class="m-fit">适用：多个 AI 入口共同连接 Notion / 知识库 / 常用 SaaS。</p>
+        </article>
+        <article class="m-card m-card--web">
+          <span class="m-pill">方式 3 · 兜底方案</span>
+          <h3>浏览器直接操作</h3>
+          <p><strong>优势：</strong>不需要对方开放 API，直接像人一样点网页。<br><strong>局限：</strong>登录态难维护、网页改版易失效、误点击风险最高。</p>
+          <p class="m-fit">适用：缺乏官方 API 但已获授权的重复网页流程。</p>
+        </article>
+      </div>
+
+      <div class="sec-strip">
+        <strong>接入前 4 步安全验收：</strong>① 先只接一个<strong>公开脱敏样例</strong> → ② 列出该服务端暴露的全部工具 → ③ 先测<strong>只读查询</strong>与越权拦截 → ④ 写文件、发消息、付款一律拆成「草稿」与「人工确认执行」。
+      </div>
+    </section>
+
+    <footer>
+      <span>已核事实：MCP 采用 host-client-server 架构（2026-07-28 文档）；协议规范不等于所有软件均已原生接入</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+</body>
+</html>

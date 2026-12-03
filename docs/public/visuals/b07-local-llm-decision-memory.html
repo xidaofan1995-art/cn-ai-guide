@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B07 · 本地部署大模型：内存预算构成与 Ollama / LM Studio 决策图</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .tier-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .pill[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFF; }
+
+    .mem-box {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+    }
+    .mem-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13.5px; }
+    .mem-head strong { color: var(--ink); }
+    .mem-head span { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--green); font-weight: 600; }
+
+    .bar {
+      display: flex; height: 28px; border-radius: 999px; overflow: hidden;
+      background: #E7ECE7; margin-bottom: 12px; border: 1px solid var(--line-strong);
+    }
+    .seg {
+      display: flex; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; color: #FFF;
+      transition: width .28s ease; white-space: nowrap; overflow: hidden;
+    }
+    .s-w { background: var(--green); }
+    .s-kv { background: var(--blue); }
+    .s-rt { background: var(--orange); }
+    .s-os { background: #8A9188; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.2px; color: var(--ink-2); margin-bottom: 12px; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+
+    .tier-detail {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .detail-box {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13px;
+    }
+    .detail-box strong { display: block; margin-bottom: 4px; color: var(--ink); }
+    .detail-box.ok strong { color: var(--green); }
+    .detail-box.limit strong { color: var(--red); }
+
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+    .tool-card {
+      border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+      background: var(--surface); display: flex; flex-direction: column; gap: 8px;
+    }
+    .tool-card.green-top { border-top: 3px solid var(--green); }
+    .tool-card.blue-top { border-top: 3px solid var(--blue); }
+    .tool-card h3 { font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+    .b-g { background: var(--green-soft); color: var(--green); }
+    .b-b { background: var(--blue-soft); color: var(--blue); }
+    .tool-card ul { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.8px; color: var(--ink-2); }
+    .tool-card li strong { color: var(--ink); }
+
+    .warn-strip {
+      background: var(--orange-soft); border: 1px solid rgba(232,133,61,.26);
+      border-radius: 12px; padding: 11px 14px; font-size: 12.8px; color: var(--ink);
+    }
+    .warn-strip strong { color: #B55B19; }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+
+    @container (max-width: 720px) {
+      .tier-detail, .tool-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 B07 本地大模型决策 · 先判数据边界，再算内存账</div>
+    <h1>一个 8B 模型为什么不是只占 8GB？<span>内存账本与工具选型</span></h1>
+    <p class="subtitle">运行内存 ≠ 模型文件大小：<strong>权重 + KV 上下文缓存 + 运行缓冲 + 操作系统</strong>同时抢内存。点选你现有电脑档位，查看 AI 推断起步建议（非跑分承诺）。</p>
+
+    <section class="card" aria-label="本地硬件分档与内存构成示意图">
+      <div class="sec-head">
+        <div class="sec-title">一、点选你手头的电脑配置：查看内存预算示意</div>
+        <div class="sec-note">算术估算：Qwen3 8.2B 参数 16-bit 约 16.4 GB、4-bit 约 4.1 GB（仅权重理论值）</div>
+      </div>
+
+      <div class="tier-pills" role="group" aria-label="硬件内存档位选择">
+        <button class="pill" type="button" data-tier="8g" aria-pressed="false">8GB 系统内存</button>
+        <button class="pill" type="button" data-tier="16g" aria-pressed="true">16GB 内存 / 统一内存 ★</button>
+        <button class="pill" type="button" data-tier="32g" aria-pressed="false">32GB+ 内存 / 统一内存</button>
+        <button class="pill" type="button" data-tier="vram8" aria-pressed="false">8GB 独立显存（+16GB 内存）</button>
+      </div>
+
+      <div class="mem-box">
+        <div class="mem-head">
+          <strong id="m-title">16GB RAM / Apple 统一内存（示意构成，非实测占用）</strong>
+          <span id="m-cap">推荐起点：7–8B Q4 · 短上下文</span>
+        </div>
+        <div class="bar" aria-label="内存构成比例条">
+          <div class="seg s-w" id="seg-w" style="width:32%">权重</div>
+          <div class="seg s-kv" id="seg-kv" style="width:18%">KV 缓存</div>
+          <div class="seg s-rt" id="seg-rt" style="width:15%">运行缓冲</div>
+          <div class="seg s-os" id="seg-os" style="width:35%">系统与其他应用</div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--green)"></i>模型权重（随参数与量化变化）</span>
+          <span><i class="dot" style="background:var(--blue)"></i>KV 缓存（上下文越长暴涨越快）</span>
+          <span><i class="dot" style="background:var(--orange)"></i>推理运行时缓冲</span>
+          <span><i class="dot" style="background:#8A9188"></i>操作系统与常驻软件</span>
+        </div>
+        <div class="tier-detail">
+          <div class="detail-box ok">
+            <strong>✅ 优先尝试</strong>
+            <span id="d-try">先测 7–8B 的 Q4 量化版（如 Qwen3-8B-GGUF Q4_K_M），从短文本摘要、字段抽取和分类开始。</span>
+          </div>
+          <div class="detail-box limit">
+            <strong>⚠️ 不应期待</strong>
+            <span id="d-limit">不保证流畅速度或云端旗舰质量；长上下文或开着几十个浏览器标签时极易卡顿溢出。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Ollama与LM Studio同口径对比">
+      <div class="sec-head">
+        <div class="sec-title">二、Ollama vs LM Studio：不是两个模型，是两种运行入口</div>
+        <div class="sec-note">中文能力取决于你装的模型与量化，不取决于工具本身</div>
+      </div>
+
+      <div class="tool-grid">
+        <article class="tool-card green-top">
+          <h3>Ollama <span class="badge b-g">偏脚本 / Agent 集成</span></h3>
+          <ul>
+            <li><strong>入口：</strong>命令行（CLI）+ 桌面应用，天然适合写脚本与本地 HTTP API 调用。</li>
+            <li><strong>离线与隐私（已核）：</strong>默认仅监听回环地址 <code>127.0.0.1:11434</code>；可设 <code>OLLAMA_NO_CLOUD=1</code> 或 <code>server.json</code> 关闭云功能。</li>
+            <li><strong>适合谁：</strong>准备接 Dify / 本地知识库 / 自动化脚本的重复工作流。</li>
+          </ul>
+        </article>
+        <article class="tool-card blue-top">
+          <h3>LM Studio <span class="badge b-b">偏新手可视化体验</span></h3>
+          <ul>
+            <li><strong>入口：</strong>完整图形界面（也带 CLI），下载模型、调参数、对话与开本地服务一站完成。</li>
+            <li><strong>离线与系统要求（已核）：</strong>下载模型后可离线聊天与读本地文档（搜索下载、更新检查与 runtime 仍需联网）；Mac 仅支持 Apple Silicon（macOS 14+），Win x64 需 AVX2。</li>
+            <li><strong>适合谁：</strong>初次上手体验、手动切换模型和参数做对比的非技术读者。</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="warn-strip">
+        <strong>安全红线：</strong>「本地运行 ≠ 天然绝对安全」。断网复测只证明基本推理离线可用，仍须核查第三方前端、云回退开关、同步文件夹与模型文件来源，且<strong>绝不把本地 API 端口直接暴露到公网</strong>。
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>核验资料（2026-11-27，动态复核）：<a href="https://docs.ollama.com/faq" target="_blank" rel="noopener">Ollama FAQ ↗</a> · <a href="https://lmstudio.ai/docs/app/system-requirements" target="_blank" rel="noopener">LM Studio 系统要求 ↗</a> · <a href="https://huggingface.co/Qwen/Qwen3-8B-GGUF" target="_blank" rel="noopener">Qwen3-8B 模型卡 ↗</a></span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const TIERS = {
+      '8g': {
+        title: '8GB 系统内存（极紧凑，建议轻尝）',
+        cap: '推荐起点：1–3B 低量化 · 短文本',
+        w: [24, 14, 14, 48],
+        tryText: '只建议试跑 1–3B 参数的轻量量化模型，用来理解本地推理原理或做极简短句归类。',
+        limitText: '操作系统本身常占近半内存，不要期待长文档分析、复杂推理或多任务并行。'
+      },
+      '16g': {
+        title: '16GB RAM / Apple 统一内存（示意构成，非实测占用）',
+        cap: '推荐起点：7–8B Q4 · 短上下文',
+        w: [32, 18, 15, 35],
+        tryText: '先测 7–8B 的 Q4 量化版（如 Qwen3-8B-GGUF Q4_K_M），从短文本摘要、字段抽取和分类开始。',
+        limitText: '不保证流畅速度或云端旗舰质量；长上下文或开着几十个浏览器标签时极易卡顿溢出。'
+      },
+      '32g': {
+        title: '32GB 及以上系统内存 / 统一内存（空间较充裕）',
+        cap: '推荐起点：中等参数量化 / 较长上下文',
+        w: [42, 22, 14, 22],
+        tryText: '可进一步尝试更大参数量或更高精度量化，以及更长的本地文档上下文窗口。',
+        limitText: '不能仅凭总内存容量判断生成速度——内存带宽与芯片算力决定吐字快慢，仍须实测。'
+      },
+      'vram8': {
+        title: '8GB 独立显存（注意：显存与系统内存不能直接相加）',
+        cap: '推荐起点：7–8B Q4 优先驻留显存',
+        w: [54, 22, 14, 10],
+        tryText: '适合把 7–8B Q4 权重尽量装进 8GB 独立显存以获得较快推理体验，同时紧盯显存余量。',
+        limitText: '一旦上下文拉长或开启并发，超出显存的部分回退到内存/CPU 会令速度断崖下跌。'
+      }
+    };
+    const pills = document.querySelectorAll('.pill');
+    pills.forEach(btn => {
+      btn.addEventListener('click', () => {
+        pills.forEach(p => p.setAttribute('aria-pressed', p === btn ? 'true' : 'false'));
+        const t = TIERS[btn.dataset.tier];
+        document.getElementById('m-title').textContent = t.title;
+        document.getElementById('m-cap').textContent = t.cap;
+        document.getElementById('seg-w').style.width = t.w[0] + '%';
+        document.getElementById('seg-kv').style.width = t.w[1] + '%';
+        document.getElementById('seg-rt').style.width = t.w[2] + '%';
+        document.getElementById('seg-os').style.width = t.w[3] + '%';
+        document.getElementById('d-try').textContent = t.tryText;
+        document.getElementById('d-limit').textContent = t.limitText;
+      });
+    });
+  </script>
+</body>
+</html>

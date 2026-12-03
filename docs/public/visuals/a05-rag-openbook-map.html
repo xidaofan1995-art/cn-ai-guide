@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG 开卷考试 5 步链路与三路线选型｜桔子哥的AI探索 A05</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; max-width: 66ch; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+
+    .pipe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .step { padding: 13px 12px; border-radius: 13px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 6px; }
+    .step--gen { background: #F2F8F1; border: 1px solid #CBE2CC; }
+    .step-k { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; color: var(--brand); }
+    .step h3 { margin: 0; font-family: var(--font-serif); font-size: 0.9rem; font-weight: 600; color: var(--text-1); }
+    .step p { margin: 0; font-size: 0.76rem; color: var(--text-2); line-height: 1.48; }
+    .pitfall { margin-top: auto; padding: 6px 8px; border-radius: 8px; background: var(--red-soft); color: var(--red); font-size: 0.72rem; line-height: 1.42; }
+
+    .routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .route { padding: 16px; border-radius: 14px; border: 1px solid var(--divider); background: #FFFFFF; display: flex; flex-direction: column; gap: 8px; }
+    .route--rag { border-top: 3px solid var(--brand); }
+    .route--ft { border-top: 3px solid var(--orange); }
+    .route--ctx { border-top: 3px solid var(--blue); }
+    .r-pill { align-self: flex-start; font-family: var(--font-mono); font-size: 0.71rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+    .route--rag .r-pill { background: var(--brand-soft); color: var(--brand); }
+    .route--ft .r-pill { background: var(--orange-soft); color: #B45919; }
+    .route--ctx .r-pill { background: var(--blue-soft); color: var(--blue); }
+    .route h3 { margin: 0; font-family: var(--font-serif); font-size: 0.98rem; font-weight: 600; }
+    .analogy { font-size: 0.8rem; font-weight: 600; color: var(--text-1); margin: 0; }
+    .route dl { margin: 4px 0 0; display: grid; gap: 6px; font-size: 0.78rem; }
+    .route dt { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-3); }
+    .route dd { margin: 0; color: var(--text-2); line-height: 1.48; }
+    .dont { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--divider); font-size: 0.76rem; color: var(--red); }
+
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    @container (max-width: 780px) { .pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); } .routes { grid-template-columns: 1fr; } }
+    @container (max-width: 460px) { .pipe { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 A05 RAG 技术全景 · 30秒懂原理</div>
+      <h1>RAG 就是让 AI 带资料<em>“开卷考试”</em>：5 步链路与三路线选型</h1>
+      <p class="lead">模型出厂后并不知道你公司的最新价格表和产品手册。RAG 不是重新训练大模型，而是<strong>先精准翻书找证据，再让模型照着证据作答</strong>。</p>
+    </header>
+
+    <section class="card" aria-labelledby="pipe-h">
+      <div class="card-head">
+        <h2 id="pipe-h">一、RAG 5 步开卷链路（以及每一步最容易答错的地方）</h2>
+        <span>任何一环翻车，最终答案都会跑偏</span>
+      </div>
+      <div class="pipe">
+        <article class="step">
+          <span class="step-k">STEP 01</span>
+          <h3>文档解析</h3>
+          <p>把 PDF、Word、表格、手册读成纯文本与结构化内容。</p>
+          <div class="pitfall">⚠️ 常见坑：PDF 复杂合并表格解析错位。</div>
+        </article>
+        <article class="step">
+          <span class="step-k">STEP 02</span>
+          <h3>智能切块</h3>
+          <p>把长文档切成合适段落，附带文件名与生效日期等元数据。</p>
+          <div class="pitfall">⚠️ 常见坑：把“前提条件”和“结论”硬劈成两半。</div>
+        </article>
+        <article class="step">
+          <span class="step-k">STEP 03</span>
+          <h3>混合索引</h3>
+          <p>向量检索抓语义相近，关键词检索抓精确料号、型号与条款。</p>
+          <div class="pitfall">⚠️ 常见坑：纯向量容易漏掉精确型号编码。</div>
+        </article>
+        <article class="step">
+          <span class="step-k">STEP 04</span>
+          <h3>召回与重排</h3>
+          <p>按问题筛出最相关的前几段证据，用元数据过滤过期旧版。</p>
+          <div class="pitfall">⚠️ 常见坑：新旧两版手册混存，召回了过期保修期。</div>
+        </article>
+        <article class="step step--gen">
+          <span class="step-k">STEP 05</span>
+          <h3>带证据生成</h3>
+          <p>把检索到的原文拼进上下文，要求模型逐条引用出处作答。</p>
+          <div class="pitfall">⚠️ 常见坑：资料里根本没写，AI 仍靠猜测胡编（须测拒答）。</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="route-h">
+      <div class="card-head">
+        <h2 id="route-h">二、让 AI 懂你的资料，三条路线怎么选？（定性选型对比）</h2>
+        <span>80% 的企业知识问答，先用长上下文或 RAG，最后才考虑微调</span>
+      </div>
+      <div class="routes">
+        <article class="route route--rag">
+          <span class="r-pill">路线 1 · 知识库首选</span>
+          <h3>RAG（检索增强生成）</h3>
+          <p class="analogy">类比：带索引目录的「开卷考试」</p>
+          <dl>
+            <dt>最适合</dt><dd>几十到数万份持续更新的公司文档、产品手册、客服 FAQ、制度库。</dd>
+            <dt>成本结构</dt><dd>解析建索引 ＋ 每次仅把最相关片段送给模型，长期成本可控。</dd>
+          </dl>
+          <p class="dont">❌ 不适合：无证据仍强行要求回答，或需要深度通读整本小说级推理。</p>
+        </article>
+
+        <article class="route route--ctx">
+          <span class="r-pill">路线 2 · 少量文档最快</span>
+          <h3>长上下文（直接全量塞入）</h3>
+          <p class="analogy">类比：把 3 份合同整本摊在「课桌上」</p>
+          <dl>
+            <dt>最适合</dt><dd>临时分析 1–5 份完整财报、招投标文件或单次会议合集，零搭建门槛。</dd>
+            <dt>成本结构</dt><dd>每次提问都要重付长输入 Token（可配缓存降本），文档越多越贵越慢。</dd>
+          </dl>
+          <p class="dont">❌ 不适合：把全公司几千份持续变动的资料每次全量塞进对话框。</p>
+        </article>
+
+        <article class="route route--ft">
+          <span class="r-pill">路线 3 · 行为风格定制</span>
+          <h3>模型微调（Fine-tuning）</h3>
+          <p class="analogy">类比：考前集中「刷题改习惯」</p>
+          <dl>
+            <dt>最适合</dt><dd>统一输出口吻、固定极严格的行业格式、或教小模型做好单一垂类任务。</dd>
+            <dt>成本结构</dt><dd>需高质量标注数据集、训练算力与持续评估，团队维护门槛最高。</dd>
+          </dl>
+          <p class="dont">❌ 不适合：当成“实时事实数据库”来背每天都会变的价格和政策。</p>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <span>参考来源：OpenAI Retrieval / File Search 官方文档（2026-11-27 核查，定性选型框架）</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+</body>
+</html>

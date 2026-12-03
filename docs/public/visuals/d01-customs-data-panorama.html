@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D01 · 外贸海关数据全景：免费宏观源、付费明细与 AI 边界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F6F7F6;
+      --line: #ECEEEA;
+      --line-strong: #DCE2DC;
+      --ink: #1D1F1C;
+      --ink-2: #4A5548;
+      --muted: #8A9188;
+      --green: #2F7D46;
+      --green-soft: #EAF4E6;
+      --blue: #5B7FA6;
+      --blue-soft: #EEF4FA;
+      --orange: #E8853D;
+      --orange-soft: #FDF3EB;
+      --red: #C44536;
+      --red-soft: #FDF1F0;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(29,31,28,.04), 0 8px 24px rgba(29,31,28,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+      line-height: 1.6; padding: 28px 20px 36px;
+    }
+    .canvas { max-width: 960px; margin: 0 auto; container-type: inline-size; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--green-soft); color: var(--green);
+      font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    h1 {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(24px, 3.2vw, 32px); font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.28; margin-bottom: 10px;
+    }
+    h1 span { color: var(--green); }
+    .subtitle { font-size: 14.5px; color: var(--ink-2); max-width: 780px; margin-bottom: 22px; }
+
+    .card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px 24px; margin-bottom: 18px;
+    }
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .sec-title { font-family: "Noto Serif SC", serif; font-size: 18px; font-weight: 700; }
+    .sec-note { font-size: 12.2px; color: var(--muted); }
+
+    .chain { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .node {
+      border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+      background: var(--surface); display: flex; flex-direction: column; gap: 6px;
+    }
+    .node.n2 { background: var(--blue-soft); border-color: rgba(91,127,166,.26); }
+    .node.n3 { background: var(--orange-soft); border-color: rgba(232,133,61,.26); }
+    .node.n4 { background: var(--green-soft); border-color: rgba(47,125,70,.26); }
+    .n-tag { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; color: var(--muted); }
+    .n2 .n-tag { color: var(--blue); }
+    .n3 .n-tag { color: #B55B19; }
+    .n4 .n-tag { color: var(--green); }
+    .node h3 { font-size: 14.8px; font-weight: 700; }
+    .node p { font-size: 12.4px; color: var(--ink-2); }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill {
+      appearance: none; border: 1px solid var(--line-strong); background: var(--bg);
+      color: var(--ink-2); font-family: inherit; font-size: 13px; font-weight: 600;
+      padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+    }
+    .pill[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFF; }
+
+    .decision-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .box {
+      border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+      background: var(--surface);
+    }
+    .box.ok { background: var(--green-soft); border-color: rgba(47,125,70,.26); }
+    .box.warn { background: var(--red-soft); border-color: rgba(196,69,54,.24); }
+    .box h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    .box.ok h4 { color: var(--green); }
+    .box.warn h4 { color: var(--red); }
+    .box p { font-size: 13px; color: var(--ink-2); }
+
+    .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .chk {
+      border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px;
+      background: var(--bg); font-size: 12.5px; color: var(--ink-2);
+    }
+    .chk strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      padding-top: 6px; border-top: 1px solid var(--line);
+    }
+    .footer a { color: var(--green); text-decoration: none; font-weight: 600; }
+
+    @container (max-width: 760px) {
+      .chain { grid-template-columns: repeat(2, 1fr); }
+      .decision-grid, .check-grid { grid-template-columns: 1fr; }
+    }
+    @container (max-width: 480px) {
+      .chain { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="canvas">
+    <div class="kicker">🍀 D01 P0 支柱 · 先分“看市场”还是“找买家”</div>
+    <h1>外贸海关数据要不要花钱？<span>数据源全景与采购验收图</span></h1>
+    <p class="subtitle">把“有宏观贸易数据”误当成“已有买家名单”，是最常见的踩坑。点选你的真实任务，看清免费官方源够不够用、以及付年费前必须核验的 6 件事。</p>
+
+    <section class="card" aria-label="海关数据四层全景链路">
+      <div class="sec-head">
+        <div class="sec-title">一、从报关记录到业务判断：4 层数据链路与 AI 边界</div>
+        <div class="sec-note">官方宏观源可复核口径；AI 负责清洗归类，严禁猜补被遮挡企业名</div>
+      </div>
+      <div class="chain">
+        <article class="node">
+          <span class="n-tag">LAYER 01 · 源头</span>
+          <h3>原始报关 / 提单</h3>
+          <p>各国海关申报、海运/空运提单与贸易统计，各国公开细粒度差异极大。</p>
+        </article>
+        <article class="node n2">
+          <span class="n-tag">LAYER 02 · 免费宏观</span>
+          <h3>官方免费统计源</h3>
+          <p>UN Comtrade、USA Trade Online、ITC Trade Map、中国海关在线查询。</p>
+        </article>
+        <article class="node n3">
+          <span class="n-tag">LAYER 03 · 商业明细</span>
+          <h3>付费海关/提单工具</h3>
+          <p>整合可合法公开的企业级明细、历史频次与导出检索（各国覆盖极不均）。</p>
+        </article>
+        <article class="node n4">
+          <span class="n-tag">LAYER 04 · AI 辅助</span>
+          <h3>AI 清洗与异常提示</h3>
+          <p>做单位统一、同名去重、趋势摘要；<strong>禁止编造金额或补全隐藏买卖方</strong>。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-label="按外贸任务选择免费源或付费工具">
+      <div class="sec-head">
+        <div class="sec-title">二、按你手头的任务：什么时候免费就够、什么时候再花钱？</div>
+        <div class="sec-note">动态报价与免费限额发布前请核对官网</div>
+      </div>
+
+      <div class="pills" role="group" aria-label="外贸调研任务选择">
+        <button class="pill" type="button" data-m="market" aria-pressed="true">① 看国家市场规模与趋势</button>
+        <button class="pill" type="button" data-m="buyer" aria-pressed="false">② 找可核验的具体买家主体</button>
+        <button class="pill" type="button" data-m="track" aria-pressed="false">③ 多国批量持续监测竞品</button>
+      </div>
+
+      <div class="decision-grid">
+        <div class="box ok">
+          <h4>✅ 建议路径与推荐起点</h4>
+          <p id="d-rec"><strong>免费官方宏观源完全够起步！</strong>直接用 UN Comtrade、USA Trade Online 或 ITC Trade Map，锁定 HS 编码、报告国、伙伴国与近 3 年金额/数量走势，先确认目标国家值不值得进。</p>
+        </div>
+        <div class="box warn">
+          <h4>⚠️ 常见误区与红线</h4>
+          <p id="d-risk">宏观统计通常<strong>不含企业名称</strong>，且存在发布滞后、事后修订与缺报；绝不能凭一国进口总额直接拍脑袋推算「买家公司数量」。</p>
+        </div>
+      </div>
+
+      <div class="check-grid">
+        <div class="chk"><strong>1. 同一组查询验收</strong>拿你的目标 HS + 国家 + 运输方式，在不同工具里跑同一组日期对比。</div>
+        <div class="chk"><strong>2. 区分原始与匹配字段</strong>问清哪些是原始提单字段，哪些是平台算法「匹配/推断」出来的联系人。</div>
+        <div class="chk"><strong>3. 查更新延迟与导出限制</strong>核实最近一条记录日期、海运/空运覆盖边界、账号席位与月度导出条数。</div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>已核官方入口（2026-11-26）：<a href="https://comtrade.un.org/en/" target="_blank" rel="noopener">UN Comtrade ↗</a> · <a href="https://usatradeonline.census.gov/" target="_blank" rel="noopener">USA Trade Online ↗</a> · <a href="https://www.trademap.org/" target="_blank" rel="noopener">ITC Trade Map ↗</a></span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+
+  <script>
+    const MAP = {
+      market: {
+        rec: '<strong>免费官方宏观源完全够起步！</strong>直接用 UN Comtrade、USA Trade Online 或 ITC Trade Map，锁定 HS 编码、报告国、伙伴国与近 3 年金额/数量走势，先确认目标国家值不值得进。',
+        risk: '宏观统计通常<strong>不含企业名称</strong>，且存在发布滞后、事后修订与缺报；绝不能凭一国进口总额直接拍脑袋推算「买家公司数量」。'
+      },
+      buyer: {
+        rec: '<strong>先查合法公开记录，再决定是否按月试用付费工具。</strong>确认目标国本身是否公开提单/收货人明细（如美国海运提单与欧盟/部分国家公开程度截然不同），并配合官网与企业名录二次核验。',
+        risk: '提单上经常出现<strong>货代、报关行或被隐私遮挡的主体</strong>；未公开或被遮挡的公司名，绝不能让 AI 猜测补全。'
+      },
+      track: {
+        rec: '<strong>试用验收过关后，再考虑订阅商业工具。</strong>重点比对：是否支持定时监测、导出结构化字段回灌 CRM、能否一键回溯原始记录，以及席位与年费是否跑得过有效询盘产出。',
+        risk: '不要只看销售演示里的「覆盖 200+ 国家」宣传口号——很多国家只提供宏观汇总，并未真正覆盖你所在品类的企业级提单明细。'
+      }
+    };
+    const pills = document.querySelectorAll('.pill');
+    pills.forEach(b => {
+      b.addEventListener('click', () => {
+        pills.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        const item = MAP[b.dataset.m];
+        document.getElementById('d-rec').innerHTML = item.rec;
+        document.getElementById('d-risk').innerHTML = item.risk;
+      });
+    });
+  </script>
+</body>
+</html>

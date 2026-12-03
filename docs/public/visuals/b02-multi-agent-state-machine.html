@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>个人多 Agent 角色分工与带回滚状态机｜桔子哥的AI探索 B02</title>
+  <style>
+    :root {
+      color-scheme: only light;
+      --bg: #FFFFFF; --bg-soft: #F6F7F6; --text-1: #1D1F1C; --text-2: #4A5548; --text-3: #8A9188; --divider: #ECEEEA;
+      --brand: #2F7D46; --brand-soft: #EAF4E6; --blue: #5B7FA6; --blue-soft: #EEF4FA; --orange: #E8853D; --orange-soft: #FDF3EB;
+      --red: #C44536; --red-soft: #FDF1F0;
+      --radius: 18px; --shadow: 0 1px 2px rgba(29, 31, 28, .04), 0 8px 24px rgba(29, 31, 28, .06);
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(18px, 3.5dvw, 36px); background: var(--bg); color: var(--text-1); font: 400 14.5px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+    main { max-width: 940px; margin: 0 auto; container-type: inline-size; }
+    .eyebrow { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-family: var(--font-serif); font-size: clamp(1.34rem, 0.98rem + 1.75vw, 1.96rem); font-weight: 600; line-height: 1.28; }
+    h1 em { font-style: normal; color: var(--brand); }
+    .lead { margin: 0 0 20px; color: var(--text-2); font-size: 0.92rem; }
+    .card { background: var(--bg); border: 1px solid var(--divider); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow); }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.04rem; font-weight: 600; }
+    .card-head span { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-3); }
+
+    .roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .role { padding: 14px; border-radius: 14px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 6px; }
+    .role--audit { background: #FDF3EB; border: 1px solid #F3D5BD; }
+    .r-k { align-self: flex-start; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFFFFF; color: var(--brand); border: 1px solid var(--divider); }
+    .role--audit .r-k { color: #B45919; border-color: #F3D5BD; }
+    .role h3 { margin: 0; font-family: var(--font-serif); font-size: 0.95rem; font-weight: 600; }
+    .role p { margin: 0; font-size: 0.77rem; color: var(--text-2); line-height: 1.5; }
+    .bound { margin-top: auto; padding-top: 8px; border-top: 1px dashed #CFD5CE; font-size: 0.74rem; color: var(--red); font-weight: 600; }
+
+    /* State Machine */
+    .sm-flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .st { padding: 11px 10px; border-radius: 12px; border: 1px solid var(--divider); background: #FFFFFF; text-align: center; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+    .st--gate { border: 1.5px solid var(--red); background: var(--red-soft); }
+    .st--done { border: 1.5px solid var(--brand); background: var(--brand-soft); }
+    .st strong { font-size: 0.84rem; color: var(--text-1); }
+    .st--gate strong { color: var(--red); }
+    .st--done strong { color: var(--brand); }
+    .st small { font-size: 0.71rem; color: var(--text-3); line-height: 1.4; }
+    .st--gate small { color: #8F2B20; }
+
+    .branches { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .br { padding: 10px 13px; border-radius: 11px; background: var(--bg-soft); font-size: 0.78rem; color: var(--text-2); line-height: 1.5; }
+    .br strong { color: var(--text-1); }
+    .br--fail { background: var(--orange-soft); }
+    .br--fail strong { color: #B45919; }
+
+    .guards { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .g-item { padding: 10px 12px; border-radius: 11px; border: 1px solid var(--divider); font-size: 0.77rem; color: var(--text-2); }
+    .g-item strong { display: block; color: var(--brand); font-family: var(--font-mono); font-size: 0.74rem; margin-bottom: 3px; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 0.74rem; color: var(--text-3); }
+    @container (max-width: 780px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sm-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .branches, .guards { grid-template-columns: 1fr; } }
+    @container (max-width: 460px) { .roles { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">🍀 B02 P0 支柱 · 多 Agent 最小闭环</div>
+      <h1>比堆角色更重要的是<em>状态机与回滚</em>：个人多 Agent 工作流全景</h1>
+      <p class="lead">多 Agent 的价值来自<strong>独立复核与权限隔离</strong>，而非数量。4 个角色是职责分工——起步时作者本人完全可以兼任「审核员」。</p>
+    </header>
+
+    <section class="card" aria-labelledby="roles-h">
+      <div class="card-head">
+        <h2 id="roles-h">一、四类核心职责与权限隔离（不是必须买 4 个模型）</h2>
+        <span>核心原则：防止同一个 AI “既当运动员又当裁判”</span>
+      </div>
+      <div class="roles">
+        <article class="role">
+          <span class="r-k">01 · 主控</span>
+          <h3>定目标与派工</h3>
+          <p>拆分任务清单、写清验收标准与预算上限，维护全局进度状态。</p>
+          <p class="bound">边界：不代替业务审批，不能无限调用付费工具。</p>
+        </article>
+        <article class="role">
+          <span class="r-k">02 · 执行员</span>
+          <h3>调研与产草稿</h3>
+          <p>按指令检索资料、跑脚本、生成初稿、图表与执行日志。</p>
+          <p class="bound">边界：只写隔离工作区，禁删历史与直接外发。</p>
+        </article>
+        <article class="role role--audit">
+          <span class="r-k">03 · 审核员 ★</span>
+          <h3>挑错与打回</h3>
+          <p>对照原文证据、口径与红线逐项核查，输出通过或返工意见。</p>
+          <p class="bound">边界：审核通过 ≠ 越权批准高风险发布/付款。</p>
+        </article>
+        <article class="role">
+          <span class="r-k">04 · 数据管家</span>
+          <h3>归档与建索引</h3>
+          <p>记录版本号、URL、运行日志与知识库索引，确保可追溯。</p>
+          <p class="bound">边界：绝不覆盖作者原始输入，按权威源归档。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="sm-h">
+      <div class="card-head">
+        <h2 id="sm-h">二、带退回与人工闸门的「任务状态机」（以内容生产为例）</h2>
+        <span>别只画一条向前的箭头，真正救命的是“打回”和“失败回滚”</span>
+      </div>
+      <div class="sm-flow" role="list" aria-label="六步任务状态流转">
+        <div class="st" role="listitem"><strong>1. 待执行</strong><small>锁定唯一 task_id</small></div>
+        <div class="st" role="listitem"><strong>2. 执行中</strong><small>写入草稿区与日志</small></div>
+        <div class="st" role="listitem"><strong>3. 待审核</strong><small>核对来源与硬门槛</small></div>
+        <div class="st st--gate" role="listitem"><strong>4. 待人工批准 🛑</strong><small>由人确认具体版本</small></div>
+        <div class="st" role="listitem"><strong>5. 发布中</strong><small>同步线上并核验</small></div>
+        <div class="st st--done" role="listitem"><strong>6. 已发布 ✅</strong><small>登记 URL 与版本号</small></div>
+      </div>
+      <div class="branches">
+        <div class="br"><strong>↩️ 审核退回分支：</strong>「待审核」未达标 → 自动转入<strong>「待返工」</strong>并附逐条扣分依据，交执行员定向修改，不覆盖旧版。</div>
+        <div class="br br--fail"><strong>⚠️ 失败与回滚分支：</strong>重试超上限或发布校验失败 → 转入<strong>「失败 / 暂停」</strong>，保留旧线上版本并记录原因，等人工决定重试或终止。</div>
+      </div>
+      <div class="guards">
+        <div class="g-item"><strong>唯一键防抢写</strong>每任务绑定 task_id ＋ 预期版本号，避免两路同时覆盖正式稿。</div>
+        <div class="g-item"><strong>幂等防重复发信</strong>重试优先更新原记录；已产生外部副作用的动作禁止盲目重跑。</div>
+        <div class="g-item"><strong>记录真实失败率</strong>统计总尝试、重试次数与人工返工耗时，不只晒成功截图。</div>
+      </div>
+    </section>
+
+    <footer>
+      <span>方法框架示意（参考本站先审后发协作规范与 GitHub PR 评审理念），非已全自动运行系统实测报告</span>
+      <span>桔子哥的AI探索 · 知识花园</span>
+    </footer>
+  </main>
+</body>
+</html>
